@@ -28,10 +28,10 @@
     <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="Owner email">
     <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
     <button type="button" id="sign-in">Sign in</button>
-    <div class="actions"><button class="secondary" type="button" id="preview-editor">Preview the editor</button></div>
-    <p class="small" id="login-note">Secure sign-in will activate after Firebase Authentication is connected.</p>
+    <p class="small" id="login-note">Sign in with the owner account created in Firebase Authentication.</p>
+    <p class="small">Owner account ID: <code id="owner-uid">not signed in</code></p>
   </section>
-  <div class="notice"><strong>Preview mode · Firebase not connected</strong><br>The editor below saves drafts in this browser only. It does not change the public shop. Connect Firebase Authentication and Firestore before enabling live owner edits.</div>
+  <div class="notice" id="connection-note"><strong>Shared inventory</strong><br>Sign in to manage product details and stock for the live shop. Changes sync to customers; orders continue through WhatsApp.</div>
   <section class="panel editor-wrap" id="editor">
     <span class="tag">Product catalogue</span>
     <h2>Edit all shop items</h2>
@@ -58,25 +58,30 @@ Paw Patrol design
 Captain America design
 Kitty Bank design</textarea>
     </div>
-    <div class="actions"><button type="button" id="save">Save local draft</button><button type="button" class="secondary" id="export">Download draft JSON</button><button type="button" class="secondary" id="reset">Reset draft</button></div>
+    <div class="actions"><button type="button" id="save">Save changes to live shop</button><button type="button" class="secondary" id="sign-out">Sign out</button></div>
     <p id="status" role="status"></p>
   </section>
-  <p class="small">The sign-in and saving on this preview are not secure production authentication. When you open Firebase, I can connect Authentication and the product data so your edits can update the live storefront.</p>
+  <p class="small">Product and stock changes are stored in Firebase. Customers can read the catalog, while only the approved owner account can edit it.</p>
 </main>
 <script>
-const key="ireza-owner-catalog-draft-v1";
 const ids=["soap-name","soap-price","soap-stock","soap-soldout","soap-description","holder-name","holder-price","holder-stock","holder-soldout","holder-description","money-name","money-price","money-stock","money-soldout","money-description","designs"];
 const fields=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const editor=document.getElementById("editor"),status=document.getElementById("status");
 function getDraft(){return Object.fromEntries(ids.map(id=>[id,fields[id].type==="checkbox"?fields[id].checked:fields[id].value]));}
-function loadDraft(){try{const saved=JSON.parse(localStorage.getItem(key));if(saved)ids.forEach(id=>{if(saved[id]!==undefined){if(fields[id].type==="checkbox")fields[id].checked=!!saved[id];else fields[id].value=saved[id];}});}catch(e){}}
-document.getElementById("preview-editor").onclick=()=>{editor.classList.add("open");document.getElementById("login-note").textContent="Preview editor opened. Firebase sign-in is not connected yet.";};
-document.getElementById("sign-in").onclick=()=>{document.getElementById("login-note").textContent="Firebase Authentication is not connected yet, so sign-in cannot be enabled in this preview.";};
-document.getElementById("save").onclick=()=>{localStorage.setItem(key,JSON.stringify(getDraft()));status.textContent="Draft saved in this browser only. Inventory and sold-out status are visible only in this browser until Firebase is connected.";};
-document.getElementById("reset").onclick=()=>{localStorage.removeItem(key);location.reload();};
-document.getElementById("export").onclick=()=>{const data=new Blob([JSON.stringify(getDraft(),null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(data);a.download="ireza-catalog-draft.json";a.click();URL.revokeObjectURL(a.href);status.textContent="Draft JSON downloaded.";};
-loadDraft();
-if(sessionStorage.getItem("ireza-owner-entry")==="1"){editor.classList.add("open");sessionStorage.removeItem("ireza-owner-entry");}
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyB8RLlpUbBsFjDABAyT6_sCeeaxVMGzaWU",authDomain:"ireza-ghana.firebaseapp.com",projectId:"ireza-ghana",storageBucket:"ireza-ghana.firebasestorage.app",messagingSenderId:"452328215694",appId:"1:452328215694:web:8553919a6719dbcf1e65df",measurementId:"G-72LNTF16LQ"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),catalogRef=doc(db,"store","catalog");
+const defaults={soap:{name:"Rice Milk Soap",price:20,description:"Rice Milk Soap · GH₵ 20 per piece",stock:null,soldout:false},holder:{name:"Jewelry Holders",price:20,description:"Jewelry Holders · GH₵ 20 each",stock:null,soldout:false},money:{name:"DIY Paints Money Boxes",price:30,description:"Photos show display examples of finished designs. Your kit comes with the plain white model of the design you choose, six containers of paint, a paintbrush, and a colour guide.",stock:null,soldout:false,designs:["KAWS design","Doraemon design","Paw Patrol design","Captain America design","Kitty Bank design"]}};
+const fromCatalog=p=>{["soap","holder","money"].forEach(k=>{const x={...defaults[k],...(p[k]||{})};fields[k+"-name"].value=x.name;fields[k+"-price"].value=x.price;fields[k+"-stock"].value=x.stock===null?"":x.stock;fields[k+"-soldout"].checked=!!x.soldout;fields[k+"-description"].value=x.description||"";});fields.designs.value=(p.money?.designs||defaults.money.designs).join("\n");};
+const toCatalog=()=>{const d=getDraft(),p={};["soap","holder","money"].forEach(k=>{p[k]={name:d[k+"-name"].trim(),price:Math.max(0,Number(d[k+"-price"])||0),description:d[k+"-description"].trim(),stock:d[k+"-stock"]===""?null:Math.max(0,parseInt(d[k+"-stock"],10)||0),soldout:!!d[k+"-soldout"]};});p.money.designs=d.designs.split("\n").map(x=>x.trim()).filter(Boolean);return p;};
+document.getElementById("sign-in").onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),document.getElementById("password").value);status.textContent="Signed in.";}catch(e){document.getElementById("login-note").textContent=e.message;}};
+document.getElementById("sign-out").onclick=()=>signOut(auth);
+document.getElementById("save").onclick=async()=>{try{await setDoc(catalogRef,{schemaVersion:1,products:toCatalog(),updatedAt:new Date().toISOString()},{merge:true});status.textContent="Saved to the live catalog.";}catch(e){status.textContent=e.code==="permission-denied"?"Firebase rules have not approved this owner account yet.":e.message;}};
+onAuthStateChanged(auth,async user=>{document.getElementById("owner-uid").textContent=user?user.uid:"not signed in";if(!user){editor.classList.remove("open");document.getElementById("connection-note").innerHTML="<strong>Shared inventory</strong><br>Sign in to manage product details and stock for the live shop. Changes sync to customers; orders continue through WhatsApp.";return;}document.getElementById("login-note").textContent="Signed in as "+user.email;try{const snap=await getDoc(catalogRef);if(snap.exists()&&snap.data().products)fromCatalog(snap.data().products);else fromCatalog(defaults);editor.classList.add("open");status.textContent="Owner access verified. Set inventory quantities or mark an item sold out.";}catch(e){editor.classList.remove("open");status.textContent=e.code==="permission-denied"?"Access not authorized yet. Ask the site owner to add this account to Firestore rules.":e.message;}});
 </script>
 </body>
 </html>
