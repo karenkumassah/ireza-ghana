@@ -1,11 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Public storefront access is limited to reading the single product catalog.
     match /store/catalog {
+      // Customers can read the public shop catalog.
       allow get: if true;
+      // Only the owner's signed-in Firebase account can change products or stock.
       allow create, update: if request.auth != null
-        && request.auth.uid == 'OWNER_UID_HERE';
+        && request.auth.uid == 'FlRkRwNiW8ZsOkbS9IdJTscbzTK2';
       allow delete: if false;
     }
   }
