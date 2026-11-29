@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IREZA GHANA | Owner login</title>
+  <style>
+    :root{--ink:#2a2418;--muted:#756b59;--gold:#8f6a1c;--line:#e6dbc0;--paper:#fff;--soft:#f7f4ee}
+    *{box-sizing:border-box}body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:820px;margin:0 auto;padding:24px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:14px}.brand{text-transform:uppercase;letter-spacing:.35em;color:var(--gold);font:13px Georgia,serif}
+    .shop-link{border:1px solid var(--line);padding:8px 12px;color:var(--gold);text-decoration:none;background:#fff}h1,h2{font-family:Georgia,serif;font-weight:400}h1{text-align:center;font-size:36px;margin:20px 0 8px}h2{font-size:22px;margin:0 0 12px}
+    .notice,.panel{background:var(--paper);border:1px solid var(--line);padding:20px;margin:16px 0}.notice{color:var(--muted)}.tag{display:inline-block;color:var(--gold);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}
+    label{display:block;font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px}
+    input,textarea{width:100%;padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit}textarea{min-height:76px;resize:vertical}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.editor{display:grid;grid-template-columns:1fr 1fr;gap:14px}.product{border-top:1px solid var(--line);padding-top:16px;margin-top:16px}.price-box{max-width:220px}
+    .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}button{border:0;padding:12px 17px;background:var(--gold);color:#fff;font:inherit;cursor:pointer}button.secondary{background:#efe7d7;color:var(--ink)}
+    #status{min-height:24px;color:var(--gold);margin:12px 0 0}.small{color:var(--muted);font-size:13px}
+    .signin{max-width:460px;margin:18px auto}.signin button{width:100%;margin-top:16px}.signin input{margin-bottom:4px}.editor-wrap{display:none}.editor-wrap.open{display:block}
+    @media(max-width:620px){main{padding:20px 14px 36px}.editor,.grid{grid-template-columns:1fr}.price-box{max-width:none}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">IREZA GHANA</div><a class="shop-link" href="index.html">Back to shop</a></div>
+  <h1>Owner Login</h1>
+  <section class="panel signin" id="login">
+    <span class="tag">Private owner access</span>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" placeholder="Owner email">
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+    <button type="button" id="sign-in">Sign in</button>
+    <div class="actions"><button class="secondary" type="button" id="preview-editor">Preview the editor</button></div>
+    <p class="small" id="login-note">Secure sign-in will activate after Firebase Authentication is connected.</p>
+  </section>
+  <div class="notice"><strong>Preview mode · Firebase not connected</strong><br>The editor below saves drafts in this browser only. It does not change the public shop. Connect Firebase Authentication and Firestore before enabling live owner edits.</div>
+  <section class="panel editor-wrap" id="editor">
+    <span class="tag">Product catalogue</span>
+    <h2>Edit all shop items</h2>
+    <div class="product">
+      <h2>Rice Milk Soap</h2>
+      <div class="editor"><div><label for="soap-name">Product name</label><input id="soap-name" value="Rice Milk Soap"></div><div class="price-box"><label for="soap-price">Price (GH₵)</label><input id="soap-price" type="number" min="0" step="1" value="20"></div></div>
+      <label for="soap-description">Description</label><textarea id="soap-description">Rice Milk Soap · GH₵ 20 per piece</textarea>
+    </div>
+    <div class="product">
+      <h2>Jewelry Holders</h2>
+      <div class="editor"><div><label for="holder-name">Product name</label><input id="holder-name" value="Jewelry Holders"></div><div class="price-box"><label for="holder-price">Price (GH₵)</label><input id="holder-price" type="number" min="0" step="1" value="20"></div></div>
+      <label for="holder-description">Description</label><textarea id="holder-description">Jewelry Holders · GH₵ 20 each</textarea>
+    </div>
+    <div class="product">
+      <h2>DIY Paints Money Boxes</h2>
+      <div class="editor"><div><label for="money-name">Product name</label><input id="money-name" value="DIY Paints Money Boxes"></div><div class="price-box"><label for="money-price">Price per box (GH₵)</label><input id="money-price" type="number" min="0" step="1" value="30"></div></div>
+      <label for="money-description">Description and kit contents</label><textarea id="money-description">Photos show display examples of finished designs. Your kit comes with the plain white model of the design you choose, six containers of paint, a paintbrush, and a colour guide.</textarea>
+      <label for="designs">Available designs</label><textarea id="designs">KAWS design
+Doraemon design
+Paw Patrol design
+Captain America design
+Kitty Bank design</textarea>
+    </div>
+    <div class="actions"><button type="button" id="save">Save local draft</button><button type="button" class="secondary" id="export">Download draft JSON</button><button type="button" class="secondary" id="reset">Reset draft</button></div>
+    <p id="status" role="status"></p>
+  </section>
+  <p class="small">The sign-in and saving on this preview are not secure production authentication. When you open Firebase, I can connect Authentication and the product data so your edits can update the live storefront.</p>
+</main>
+<script>
+const key="ireza-owner-catalog-draft-v1";
+const ids=["soap-name","soap-price","soap-description","holder-name","holder-price","holder-description","money-name","money-price","money-description","designs"];
+const fields=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
+const editor=document.getElementById("editor"),status=document.getElementById("status");
+function getDraft(){return Object.fromEntries(ids.map(id=>[id,fields[id].value]));}
+function loadDraft(){try{const saved=JSON.parse(localStorage.getItem(key));if(saved)ids.forEach(id=>{if(saved[id]!==undefined)fields[id].value=saved[id];});}catch(e){}}
+document.getElementById("preview-editor").onclick=()=>{editor.classList.add("open");document.getElementById("login-note").textContent="Preview editor opened. Firebase sign-in is not connected yet.";};
+document.getElementById("sign-in").onclick=()=>{document.getElementById("login-note").textContent="Firebase Authentication is not connected yet, so sign-in cannot be enabled in this preview.";};
+document.getElementById("save").onclick=()=>{localStorage.setItem(key,JSON.stringify(getDraft()));status.textContent="Draft saved in this browser only.";};
+document.getElementById("reset").onclick=()=>{localStorage.removeItem(key);location.reload();};
+document.getElementById("export").onclick=()=>{const data=new Blob([JSON.stringify(getDraft(),null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(data);a.download="ireza-catalog-draft.json";a.click();URL.revokeObjectURL(a.href);status.textContent="Draft JSON downloaded.";};
+loadDraft();
+if(sessionStorage.getItem("ireza-owner-entry")==="1"){editor.classList.add("open");sessionStorage.removeItem("ireza-owner-entry");}
+</script>
+</body>
+</html>
