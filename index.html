@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ireza ghana Rice Milk Soap – Order Now</title>
+<title>ireza ghana Rice Milk Soap &amp; Jewelry Holders – Order Now</title>
 <style>
 :root{--bg:#ffffff;--text:#2a2418;--muted:#7d7360;--gold:#b8892b;--gold2:#d9b45a;--gold3:#8f6a1c;--line:#e6dbc0;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -31,6 +31,8 @@ h3{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 12px;colo
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line)}
 .qty button{width:40px;height:40px;border:0;background:#fff;color:var(--gold3);font-size:20px;cursor:pointer}
 .qty span{min-width:38px;text-align:center;font-weight:600}
+.holder-gallery{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 16px}
+.holder-gallery img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--line)}
 
 .ben{display:grid;grid-template-columns:118px 1fr;gap:0 14px;padding:11px 0;border-top:1px solid var(--line)}
 .ben:first-of-type{border-top:0;padding-top:0}
@@ -128,10 +130,25 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
   <div class="pname"><h2>Rice Milk Soap</h2><div class="price">GH₵ 20</div></div>
   <p class="each">Price per piece</p>
   <div class="qty">
-    <button type="button" id="minus" aria-label="Less">−</button>
+    <button type="button" id="minus" aria-label="Remove one Rice Milk Soap">−</button>
     <span id="qty">1</span>
-    <button type="button" id="plus" aria-label="More">+</button>
+    <button type="button" id="plus" aria-label="Add one Rice Milk Soap">+</button>
   </div>
+
+  <section aria-labelledby="jewelry-holder-title">
+    <h3>Jewelry Holders</h3>
+    <div class="holder-gallery">
+      <img src="jewelry-holder-open.png" alt="Round jewelry holder shown open, with its lid beside it" loading="lazy">
+      <img src="jewelry-holders-colors.png" alt="Jewelry holders in cream and pink" loading="lazy">
+    </div>
+    <div class="pname"><h2 id="jewelry-holder-title">Jewelry Holder</h2><div class="price">GH₵ 20</div></div>
+    <p class="each">Price per piece</p>
+    <div class="qty">
+      <button type="button" id="holder-minus" aria-label="Remove one jewelry holder">−</button>
+      <span id="holder-qty">0</span>
+      <button type="button" id="holder-plus" aria-label="Add one jewelry holder">+</button>
+    </div>
+  </section>
 
   <section style="margin-top:26px">
     <h3>The benefits</h3>
@@ -172,7 +189,8 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
   </section>
 
   <section>
-    <div class="row"><span>Soap</span><span id="sub">GH₵ 20</span></div>
+    <div class="row"><span>Rice Milk Soap</span><span id="soap-sub">GH₵ 20</span></div>
+    <div class="row"><span>Jewelry Holders</span><span id="holder-sub">GH₵ 0</span></div>
     <div class="row"><span>Delivery</span><span id="fee"></span></div>
     <div class="row total"><span>Total</span><span id="total"></span></div>
   </section>
@@ -184,20 +202,24 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
 
 <script>
 var WHATSAPP_NUMBER = "233260724917";
-var PRICE = 20;
+var SOAP_PRICE = 20;
+var HOLDER_PRICE = 20;
 var POINTS = [
   {name:"UMaT", fee:30, note:"University of Mines and Technology. Flat GH₵ 30. Our UMaT agent will contact you."},
   {name:"KNUST", fee:30, note:"Flat GH₵ 30. Our KNUST agent will contact you."},
   {name:"Accra", fee:35, note:"Flat GH₵ 35 within Accra. Uber courier pickup is available on request."}
 ];
 var qty = 1;
+var holderQty = 0;
 var sel = document.getElementById("point");
 POINTS.forEach(function(p,i){var o=document.createElement("option");o.value=i;o.textContent=p.name;sel.appendChild(o);});
 function cur(){return POINTS[+sel.value];}
 function render(){
-  var p=cur(), sub=qty*PRICE;
+  var p=cur(), soapSub=qty*SOAP_PRICE, holderSub=holderQty*HOLDER_PRICE, sub=soapSub+holderSub;
   document.getElementById("qty").textContent=qty;
-  document.getElementById("sub").textContent="GH₵ "+sub;
+  document.getElementById("holder-qty").textContent=holderQty;
+  document.getElementById("soap-sub").textContent="GH₵ "+soapSub;
+  document.getElementById("holder-sub").textContent="GH₵ "+holderSub;
   document.getElementById("pointnote").textContent=p.note;
   if(p.fee===null){
     document.getElementById("fee").textContent="Uber/Yango fare";
@@ -208,7 +230,9 @@ function render(){
   }
 }
 document.getElementById("plus").onclick=function(){if(qty<50){qty++;render();}};
-document.getElementById("minus").onclick=function(){if(qty>1){qty--;render();}};
+document.getElementById("minus").onclick=function(){if(qty>0){qty--;render();}};
+document.getElementById("holder-plus").onclick=function(){if(holderQty<50){holderQty++;render();}};
+document.getElementById("holder-minus").onclick=function(){if(holderQty>0){holderQty--;render();}};
 sel.onchange=render;
 document.getElementById("send").onclick=function(){
   var name=document.getElementById("name").value.trim();
@@ -216,14 +240,16 @@ document.getElementById("send").onclick=function(){
   var err=document.getElementById("err");
   if(!name){err.textContent="Please enter your name.";return;}
   if(!phone){err.textContent="Please enter your phone number.";return;}
+  if(qty===0&&holderQty===0){err.textContent="Please select at least one item.";return;}
   err.textContent="";
-  var p=cur(), sub=qty*PRICE;
+  var p=cur(), sub=qty*SOAP_PRICE+holderQty*HOLDER_PRICE;
   var note=document.getElementById("note").value.trim();
-  var totalTxt = p.fee===null ? "GH₵ "+sub+" + Uber/Yango fare" : "GH₵ "+(sub+p.fee)+" (incl. GH₵ "+p.fee+" delivery)";
-  var msg="Hello! I’d like to order ireza ghana rice milk soap.\n"+
+  var totalTxt = "GH₵ "+(sub+p.fee)+" (incl. GH₵ "+p.fee+" delivery)";
+  var msg="Hello! I’d like to place an order with ireza ghana.\n"+
     "Name: "+name+"\n"+
     "Phone: "+phone+"\n"+
-    "Quantity: "+qty+"\n"+
+    "Rice Milk Soap: "+qty+"\n"+
+    "Jewelry Holders: "+holderQty+"\n"+
     "Delivery point: "+p.name+"\n"+
     (note?"Details: "+note+"\n":"")+
     "Total: "+totalTxt;
