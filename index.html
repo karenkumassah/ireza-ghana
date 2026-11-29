@@ -30,6 +30,7 @@ h3{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 12px;colo
 .pname h2{font-family:Georgia,serif;font-weight:400;font-size:24px;margin:0}
 .price{font-family:Georgia,serif;font-size:24px;color:var(--gold3)}
 .each{color:var(--muted);font-size:13px;margin:2px 0 14px}
+.stock-note{color:var(--muted);font-size:13px;margin:8px 0 0}.stock-note.sold{color:#9a3428;font-weight:600}
 .qty{display:inline-flex;align-items:center;border:1px solid var(--line)}
 .qty button{width:40px;height:40px;border:0;background:#fff;color:var(--gold3);font-size:20px;cursor:pointer}
 .qty span{min-width:38px;text-align:center;font-weight:600}
@@ -110,6 +111,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
     <span id="qty">1</span>
     <button type="button" id="plus" aria-label="Add one Rice Milk Soap">+</button>
   </div>
+  <p class="stock-note" id="soap-stock-note" aria-live="polite"></p>
 
   <section aria-labelledby="jewelry-holder-title">
     <h3>Jewelry Holders</h3>
@@ -124,6 +126,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
       <span id="holder-qty">0</span>
       <button type="button" id="holder-plus" aria-label="Add one jewelry holder">+</button>
     </div>
+    <p class="stock-note" id="holder-stock-note" aria-live="polite"></p>
   </section>
 
   <section aria-labelledby="money-box-title">
@@ -152,6 +155,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-bottom-color:var(--gold
       <span id="money-qty">0</span>
       <button type="button" id="money-plus" aria-label="Add one DIY Paints Money Box">+</button>
     </div>
+    <p class="stock-note" id="money-stock-note" aria-live="polite"></p>
   </section>
 
   <section>
@@ -210,9 +214,30 @@ var POINTS = [
 var qty = 1;
 var holderQty = 0;
 var moneyQty = 0;
+var inventory={soap:{stock:null,soldout:false},holder:{stock:null,soldout:false},money:{stock:null,soldout:false}};
+try{
+  var ownerDraft=JSON.parse(localStorage.getItem("ireza-owner-catalog-draft-v1")||"null");
+  if(ownerDraft){
+    [["soap","soap"],["holder","holder"],["money","money"]].forEach(function(pair){
+      var k=pair[0],prefix=pair[1],raw=ownerDraft[prefix+"-stock"];
+      inventory[k].stock=raw===""||raw==null?null:Math.max(0,parseInt(raw,10)||0);
+      inventory[k].soldout=!!ownerDraft[prefix+"-soldout"];
+    });
+  }
+}catch(e){}
+if(inventory.soap.stock!==null)qty=Math.min(qty,inventory.soap.stock);
+if(inventory.soap.soldout)qty=0;
+if(inventory.holder.soldout)holderQty=0;
+if(inventory.money.soldout)moneyQty=0;
 var sel = document.getElementById("point");
 POINTS.forEach(function(p,i){var o=document.createElement("option");o.value=i;o.textContent=p.name;sel.appendChild(o);});
 function cur(){return POINTS[+sel.value];}
+function available(k){return !inventory[k].soldout&&!(inventory[k].stock!==null&&inventory[k].stock<=0);}
+function updateStockNote(k,id,buttonId){
+  var item=inventory[k],el=document.getElementById(id),button=document.getElementById(buttonId),isAvailable=available(k);
+  el.textContent=isAvailable?(item.stock===null?"Available":"In stock: "+item.stock):"Sold out";
+  el.classList.toggle("sold",!isAvailable);button.disabled=!isAvailable;
+}
 function render(){
   var p=cur(), soapSub=qty*SOAP_PRICE, holderSub=holderQty*HOLDER_PRICE, moneySub=moneyQty*MONEY_BOX_PRICE, sub=soapSub+holderSub+moneySub;
   document.getElementById("qty").textContent=qty;
@@ -221,6 +246,9 @@ function render(){
   document.getElementById("holder-sub").textContent="GH₵ "+holderSub;
   document.getElementById("money-qty").textContent=moneyQty;
   document.getElementById("money-sub").textContent="GH₵ "+moneySub;
+  updateStockNote("soap","soap-stock-note","plus");
+  updateStockNote("holder","holder-stock-note","holder-plus");
+  updateStockNote("money","money-stock-note","money-plus");
   document.getElementById("pointnote").textContent=p.note;
   if(p.fee===null){
     document.getElementById("fee").textContent="Uber/Yango fare";
@@ -230,11 +258,11 @@ function render(){
     document.getElementById("total").textContent="GH₵ "+(sub+p.fee);
   }
 }
-document.getElementById("plus").onclick=function(){if(qty<50){qty++;render();}};
+document.getElementById("plus").onclick=function(){if(available("soap")&&qty<50&&(inventory.soap.stock===null||qty<inventory.soap.stock)){qty++;render();}};
 document.getElementById("minus").onclick=function(){if(qty>0){qty--;render();}};
-document.getElementById("holder-plus").onclick=function(){if(holderQty<50){holderQty++;render();}};
+document.getElementById("holder-plus").onclick=function(){if(available("holder")&&holderQty<50&&(inventory.holder.stock===null||holderQty<inventory.holder.stock)){holderQty++;render();}};
 document.getElementById("holder-minus").onclick=function(){if(holderQty>0){holderQty--;render();}};
-document.getElementById("money-plus").onclick=function(){if(moneyQty<50){moneyQty++;render();}};
+document.getElementById("money-plus").onclick=function(){if(available("money")&&moneyQty<50&&(inventory.money.stock===null||moneyQty<inventory.money.stock)){moneyQty++;render();}};
 document.getElementById("money-minus").onclick=function(){if(moneyQty>0){moneyQty--;render();}};
 sel.onchange=render;
 document.getElementById("send").onclick=function(){
@@ -243,6 +271,8 @@ document.getElementById("send").onclick=function(){
   var err=document.getElementById("err");
   if(!name){err.textContent="Please enter your name.";return;}
   if(!phone){err.textContent="Please enter your phone number.";return;}
+  if((qty>0&&!available("soap"))||(holderQty>0&&!available("holder"))||(moneyQty>0&&!available("money"))){err.textContent="One or more selected items are sold out. Please update your order.";return;}
+  if((inventory.soap.stock!==null&&qty>inventory.soap.stock)||(inventory.holder.stock!==null&&holderQty>inventory.holder.stock)||(inventory.money.stock!==null&&moneyQty>inventory.money.stock)){err.textContent="Your order includes more items than are currently in stock.";return;}
    if(qty===0&&holderQty===0&&moneyQty===0){err.textContent="Please select at least one item.";return;}
   err.textContent="";
    var p=cur(), sub=qty*SOAP_PRICE+holderQty*HOLDER_PRICE+moneyQty*MONEY_BOX_PRICE;
