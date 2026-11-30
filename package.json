@@ -1,0 +1,9 @@
+{
+  "name": "ireza-ghana-storefront",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check storefront.js && node --check cart-utils.mjs && node --test"
+  }
+}
