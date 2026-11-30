@@ -1,12 +1,37 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null && request.auth.uid == 'FlRkRwNiW8ZsOkbS9IdJTscbzTK2';
+    }
+    function validProduct(p, isMoney) {
+      return p is map
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 100
+        && p.price is number && p.price >= 0 && p.price <= 1000000
+        && p.description is string && p.description.size() <= 2000
+        && p.soldout is bool
+        && (p.stock == null || (p.stock is int && p.stock >= 0))
+        && (isMoney
+          ? p.designs is list && p.designs.size() > 0 && p.designs.size() <= 50
+          : !('designs' in p));
+    }
+    function validCatalog() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['schemaVersion', 'products', 'updatedAt'])
+        && d.schemaVersion == 1
+        && d.updatedAt is string && d.updatedAt.size() <= 40
+        && d.products is map
+        && d.products.keys().hasAll(['soap', 'holder', 'money'])
+        && d.products.keys().hasOnly(['soap', 'holder', 'money'])
+        && validProduct(d.products.soap, false)
+        && validProduct(d.products.holder, false)
+        && validProduct(d.products.money, true);
+    }
+
     match /store/catalog {
-      // Customers can read the public shop catalog.
       allow get: if true;
-      // Only the owner's signed-in Firebase account can change products or stock.
-      allow create, update: if request.auth != null
-        && request.auth.uid == 'FlRkRwNiW8ZsOkbS9IdJTscbzTK2';
+      allow list: if false;
+      allow create, update: if isOwner() && validCatalog();
       allow delete: if false;
     }
   }

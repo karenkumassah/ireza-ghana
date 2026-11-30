@@ -1,7 +1,7 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-
-const firebaseConfig = {
+import { normalizeCart } from "./cart-utils.mjs";
+export const firebaseConfig = {
   apiKey: "AIzaSyB8RLlpUbBsFjDABAyT6_sCeeaxVMGzaWU",
   authDomain: "ireza-ghana.firebaseapp.com",
   projectId: "ireza-ghana",
@@ -33,14 +33,12 @@ export const watchCatalog = (handler, onError = () => {}) => onSnapshot(catalogR
 }, onError);
 
 const CART_KEY = "ireza-cart-v1";
-export function readCart() {
-  try {
-    const rows = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
-    return Array.isArray(rows) ? rows.filter(row => row && typeof row.key === "string" && Number(row.qty) > 0) : [];
-  } catch { return []; }
+export function readCart(products = null) {
+  try { return normalizeCart(JSON.parse(localStorage.getItem(CART_KEY) || "[]"), products); }
+  catch { return []; }
 }
 export function writeCart(rows) {
-  const clean = rows.filter(row => Number(row.qty) > 0);
+  const clean = normalizeCart(rows);
   localStorage.setItem(CART_KEY, JSON.stringify(clean));
   window.dispatchEvent(new Event("ireza-cart-updated"));
   return clean;
