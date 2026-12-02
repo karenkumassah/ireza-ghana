@@ -48,14 +48,11 @@
       <label for="holder-description">Description</label><textarea id="holder-description">Jewelry Holders · GH₵ 20 each</textarea>
     </div>
     <div class="product">
-      <h2>DIY Paints Money Boxes</h2>
-      <div class="editor"><div><label for="money-name">Product name</label><input id="money-name" value="DIY Paints Money Boxes"></div><div class="price-box"><label for="money-price">Price per box (GH₵)</label><input id="money-price" type="number" min="0" step="1" value="30"></div></div>
+      <h2>DIY Money Box</h2>
+      <div class="editor"><div><label for="money-name">Product name</label><input id="money-name" value="DIY Money Box"></div><div class="price-box"><label for="money-price">Price per box (GH₵)</label><input id="money-price" type="number" min="0" step="1" value="30"></div></div>
       <div class="stock-row"><div><label for="money-stock">Quantity in stock</label><input id="money-stock" type="number" min="0" step="1" placeholder="Leave blank if not tracked"></div><label class="check"><input id="money-soldout" type="checkbox"> Sold out</label></div>
       <label for="money-description">Description and kit contents</label><textarea id="money-description">Photos show display examples of finished designs. Your kit comes with the plain white model of the design you choose, six containers of paint, a paintbrush, and a colour guide.</textarea>
       <label for="designs">Available designs</label><textarea id="designs">KAWS design
-Doraemon design
-Paw Patrol design
-Captain America design
 Kitty Bank design</textarea>
     </div>
     <div class="actions"><button type="button" id="save">Save changes to live shop</button><button type="button" class="secondary" id="sign-out">Sign out</button></div>
@@ -76,8 +73,8 @@ import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "htt
 import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 const app=getApp(),auth=getAuth(app),db=getFirestore(app),catalogRef=doc(db,"store","catalog");
 const defaults=defaultProducts;
-const fromCatalog=p=>{["soap","holder","money"].forEach(k=>{const x={...defaults[k],...(p[k]||{})};fields[k+"-name"].value=x.name;fields[k+"-price"].value=x.price;fields[k+"-stock"].value=x.stock===null?"":x.stock;fields[k+"-soldout"].checked=!!x.soldout;fields[k+"-description"].value=x.description||"";});fields.designs.value=(p.money?.designs||defaults.money.designs).join("\n");};
-const toCatalog=()=>{const d=getDraft(),p={};["soap","holder","money"].forEach(k=>{p[k]={name:d[k+"-name"].trim(),price:Number(d[k+"-price"]),description:d[k+"-description"].trim(),stock:d[k+"-stock"]===""?null:Number(d[k+"-stock"]),soldout:!!d[k+"-soldout"]};});p.money.designs=d.designs.split("\n").map(x=>x.trim()).filter(Boolean);return p;};
+const fromCatalog=p=>{["soap","holder","money"].forEach(k=>{const x={...defaults[k],...(p[k]||{})};fields[k+"-name"].value=k==="money"?defaults.money.name:x.name;fields[k+"-price"].value=x.price;fields[k+"-stock"].value=x.stock===null?"":x.stock;fields[k+"-soldout"].checked=!!x.soldout;fields[k+"-description"].value=x.description||"";});fields.designs.value=defaults.money.designs.join("\n");};
+const toCatalog=()=>{const d=getDraft(),p={};["soap","holder","money"].forEach(k=>{p[k]={name:d[k+"-name"].trim(),price:Number(d[k+"-price"]),description:d[k+"-description"].trim(),stock:d[k+"-stock"]===""?null:Number(d[k+"-stock"]),soldout:!!d[k+"-soldout"]};});p.money.designs=defaults.money.designs;return p;};
 document.getElementById("sign-in").onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById("email").value.trim(),document.getElementById("password").value);status.textContent="Signed in.";}catch(e){document.getElementById("login-note").textContent=e.message;}};
 document.getElementById("sign-out").onclick=()=>signOut(auth);
 document.getElementById("save").onclick=async()=>{try{const draft=getDraft();for(const k of ["soap","holder","money"]){const price=Number(draft[k+"-price"]),stock=draft[k+"-stock"];if(!draft[k+"-name"].trim()||draft[k+"-name"].trim().length>100||draft[k+"-price"]===""||!Number.isFinite(price)||price<0||price>1000000||!draft[k+"-description"].trim()||draft[k+"-description"].length>2000||(stock!==""&&(!Number.isSafeInteger(Number(stock))||Number(stock)<0))){throw new Error("Check "+k+" name, price, description, and stock; enter non-negative whole-number stock.");}}const designs=draft.designs.split("\n").map(x=>x.trim()).filter(Boolean);if(!designs.length||designs.length>50||designs.some(x=>x.length>100)){throw new Error("Provide between 1 and 50 designs, each no longer than 100 characters.");}await setDoc(catalogRef,{schemaVersion:1,products:toCatalog(),updatedAt:new Date().toISOString()},{merge:true});status.textContent="Saved to the live catalog.";}catch(e){status.textContent=e.message;}};

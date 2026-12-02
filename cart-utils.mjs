@@ -1,7 +1,7 @@
 export const CART_PRODUCTS = Object.freeze({
   soap: new Set([""]),
   holder: new Set(["Cream", "Pink"]),
-  money: null // Any non-empty design name is supported; current designs come from the catalog.
+  money: new Set(["KAWS design", "Kitty Bank design"])
 });
 
 export function normalizeCart(value, products = null) {
@@ -14,7 +14,7 @@ export function normalizeCart(value, products = null) {
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 50) continue;
     if (row.product === "holder" && !CART_PRODUCTS.holder.has(variant)) continue;
     if (row.product === "soap" && variant !== "") continue;
-    if (row.product === "money" && (!variant || (products?.money?.designs && !products.money.designs.includes(variant)))) continue;
+    if (row.product === "money" && (!CART_PRODUCTS.money.has(variant) || (products?.money?.designs && !products.money.designs.includes(variant)))) continue;
     const key = `${row.product}:${variant}`;
     const next = (merged.get(key)?.qty || 0) + qty;
     if (next > 50) continue;
