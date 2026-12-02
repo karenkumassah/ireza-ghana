@@ -17,9 +17,9 @@ test('enforces quantity bounds and catalog design membership', () => {
   assert.deepEqual(normalizeCart([
     { product: 'soap', variant: '', qty: 51 },
     { product: 'money', variant: 'Old design', qty: 1 },
-    { product: 'money', variant: 'KAWS', qty: 1 },
-  ], { money: { designs: ['KAWS'] } }), [
-    { key: 'money:KAWS', product: 'money', variant: 'KAWS', qty: 1 }
+    { product: 'money', variant: 'KAWS design', qty: 1 },
+  ], { money: { designs: ['KAWS design'] } }), [
+    { key: 'money:KAWS design', product: 'money', variant: 'KAWS design', qty: 1 }
   ]);
 });
 

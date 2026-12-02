@@ -25,7 +25,7 @@ npm run check
 4. Host these static files over HTTPS. Firebase's browser API key identifies the project; it is not a server-side secret. Configure appropriate Firebase Authentication authorized domains and API-key restrictions in the Firebase/Google Cloud console for production.
 5. Verify as a signed-out visitor that the shop loads catalog defaults and can read the catalog. Sign in at `owner.html`, save a test change, confirm it appears on the shop, then verify another account cannot write.
 
-The owner UID is deliberately repeated in the Firestore rules as the authorization boundary; changing it requires redeploying the rules. Product defaults and Firebase client configuration are shared through `storefront.js`. The WhatsApp recipient and delivery fees are currently configured in `checkout.html`.
+The owner UID is deliberately repeated in the Firestore rules as the authorization boundary; changing it requires redeploying the rules. Product defaults and Firebase client configuration are shared through `storefront.js`. The WhatsApp recipient and delivery fees (including free pickup) are currently configured in `checkout.html`.
 
 ## Operational notes
 
