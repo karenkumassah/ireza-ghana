@@ -28,10 +28,44 @@ service cloud.firestore {
         && validProduct(d.products.money, true);
     }
 
+    function dec(k) {
+      let a = request.resource.data.products[k];
+      let b = resource.data.products[k];
+      return a.diff(b).affectedKeys().hasOnly(['stock'])
+        && (a.stock == b.stock
+          || (a.stock is int && b.stock is int && a.stock >= 0 && a.stock < b.stock && b.stock - a.stock <= 50));
+    }
+    function validItem() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'price', 'description', 'stock', 'soldout', 'image', 'createdAt'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.price is number && d.price >= 0 && d.price <= 1000000
+        && d.description is string && d.description.size() <= 2000
+        && d.soldout is bool
+        && (d.stock == null || (d.stock is int && d.stock >= 0))
+        && d.image is string && d.image.size() <= 450000
+        && d.createdAt is string;
+    }
+
+    match /items/{id} {
+      allow read: if true;
+      allow create: if isOwner() && validItem();
+      allow update: if (isOwner() && validItem())
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stock'])
+          && resource.data.stock is int && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.stock < resource.data.stock
+          && resource.data.stock - request.resource.data.stock <= 50);
+      allow delete: if isOwner();
+    }
+
     match /store/catalog {
       allow get: if true;
       allow list: if false;
-      allow create, update: if isOwner() && validCatalog();
+      allow create: if isOwner() && validCatalog();
+      allow update: if (isOwner() && validCatalog())
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['products'])
+          && dec('soap') && dec('holder') && dec('money'));
       allow delete: if false;
     }
   }

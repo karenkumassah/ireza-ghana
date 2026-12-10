@@ -1,5 +1,5 @@
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, doc, collection, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 import { normalizeCart } from "./cart-utils.mjs";
 export const firebaseConfig = {
   apiKey: "AIzaSyB8RLlpUbBsFjDABAyT6_sCeeaxVMGzaWU",
@@ -23,14 +23,48 @@ export const defaultProducts = {
 };
 
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-const catalogRef = doc(getFirestore(app), "store", "catalog");
-export const watchCatalog = (handler, onError = () => {}) => onSnapshot(catalogRef, snap => {
-  const saved = snap.exists() && snap.data().products ? snap.data().products : {};
-  const products = Object.fromEntries(Object.keys(defaultProducts).map(key => [
-    key, { ...defaultProducts[key], ...(saved[key] || {}), ...(key === "money" ? { name: defaultProducts.money.name, designs: defaultProducts.money.designs } : {}) }
-  ]));
-  handler(products);
-}, onError);
+const db = getFirestore(app);
+const catalogRef = doc(db, "store", "catalog");
+export const watchCatalog = (handler, onError = () => {}) => {
+  let base = null, extra = null;
+  const emit = () => { if (base && extra) handler({ ...base, ...extra }); };
+  const u1 = onSnapshot(catalogRef, snap => {
+    const saved = snap.exists() && snap.data().products ? snap.data().products : {};
+    base = Object.fromEntries(Object.keys(defaultProducts).map(key => [
+      key, { ...defaultProducts[key], ...(saved[key] || {}), ...(key === "money" ? { name: defaultProducts.money.name, designs: defaultProducts.money.designs } : {}) }
+    ]));
+    emit();
+  }, onError);
+  const u2 = onSnapshot(collection(db, "items"), snap => {
+    extra = {};
+    snap.forEach(d => { extra["c_" + d.id] = { stock: null, soldout: false, ...d.data(), custom: true }; });
+    emit();
+  }, () => { extra = {}; emit(); });
+  return () => { u1(); u2(); };
+};
+
+// Lowers stock in one transaction when an order is sent, so two buyers cannot take the last item.
+export async function reserveStock(rows) {
+  const need = {};
+  rows.forEach(r => { need[r.product] = (need[r.product] || 0) + Number(r.qty); });
+  await runTransaction(db, async tx => {
+    const cat = await tx.get(catalogRef);
+    const prods = (cat.exists() && cat.data().products) || {};
+    const writes = [];
+    for (const [key, n] of Object.entries(need)) {
+      const custom = key.startsWith("c_");
+      const ref = custom ? doc(db, "items", key.slice(2)) : catalogRef;
+      const p = custom ? (await tx.get(ref)).data() : prods[key];
+      if (custom && !p) throw new Error("Sorry, one of your items is no longer available.");
+      if (!p) continue;
+      if (p.soldout) throw new Error("Sorry, " + p.name + " is sold out.");
+      if (p.stock === null || p.stock === undefined) continue;
+      if (p.stock < n) throw new Error("Only " + p.stock + " left of " + p.name + ". Please lower the quantity.");
+      writes.push(() => tx.update(ref, custom ? { stock: p.stock - n } : { ["products." + key + ".stock"]: p.stock - n }));
+    }
+    writes.forEach(w => w());
+  });
+}
 
 const CART_KEY = "ireza-cart-v1";
 export function readCart(products = null) {

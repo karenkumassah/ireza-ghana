@@ -8,10 +8,11 @@ export function normalizeCart(value, products = null) {
   if (!Array.isArray(value)) return [];
   const merged = new Map();
   for (const row of value) {
-    if (!row || typeof row !== "object" || !["soap", "holder", "money"].includes(row.product)) continue;
+    if (!row || typeof row !== "object" || !(["soap", "holder", "money"].includes(row.product) || /^c_[A-Za-z0-9]{1,40}$/.test(String(row.product)))) continue;
     const qty = Number(row.qty);
     const variant = typeof row.variant === "string" ? row.variant.trim() : "";
     if (!Number.isSafeInteger(qty) || qty < 1 || qty > 50) continue;
+    if (row.product.startsWith("c_") && variant !== "") continue;
     if (row.product === "holder" && !CART_PRODUCTS.holder.has(variant)) continue;
     if (row.product === "soap" && variant !== "") continue;
     if (row.product === "money" && (!CART_PRODUCTS.money.has(variant) || (products?.money?.designs && !products.money.designs.includes(variant)))) continue;
