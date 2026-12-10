@@ -24,6 +24,13 @@ export function normalizeCart(value, products = null) {
   return [...merged.values()];
 }
 
+// A product is sold out when the owner marked it so, or tracked stock is exhausted.
+// Sold-out items stay orderable as preorders (see product.html / checkout.html).
+export function isSoldOut(product) {
+  return !!product && (!!product.soldout ||
+    (product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0));
+}
+
 export function validCatalogProduct(product) {
   return !!product && typeof product.name === "string" && product.name.trim().length > 0 &&
     product.name.length <= 100 && Number.isFinite(product.price) && product.price >= 0 &&

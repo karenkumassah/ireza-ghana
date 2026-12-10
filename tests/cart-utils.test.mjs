@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeCart, validCatalogProduct } from '../cart-utils.mjs';
+import { isSoldOut, normalizeCart, validCatalogProduct } from '../cart-utils.mjs';
 
 test('normalizes valid rows, merges duplicate keys, and drops unsafe rows', () => {
   assert.deepEqual(normalizeCart([
@@ -28,4 +28,14 @@ test('catalog product validation rejects invalid values', () => {
   assert.equal(validCatalogProduct(valid), true);
   assert.equal(validCatalogProduct({ ...valid, price: NaN }), false);
   assert.equal(validCatalogProduct({ ...valid, stock: -2 }), false);
+});
+
+test('isSoldOut drives preorder eligibility', () => {
+  assert.equal(isSoldOut(undefined), false);
+  assert.equal(isSoldOut(null), false);
+  assert.equal(isSoldOut({ soldout: false, stock: null }), false);
+  assert.equal(isSoldOut({ soldout: false, stock: 5 }), false);
+  assert.equal(isSoldOut({ soldout: true, stock: 5 }), true);
+  assert.equal(isSoldOut({ soldout: false, stock: 0 }), true);
+  assert.equal(isSoldOut({ stock: 0 }), true);
 });

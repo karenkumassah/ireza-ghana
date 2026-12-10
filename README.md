@@ -31,4 +31,5 @@ The owner UID is deliberately repeated in the Firestore rules as the authorizati
 
 - Catalog price and stock are informational; checkout rechecks the latest locally observed catalog, but there is no transactional stock reservation or server-side order acceptance.
 - WhatsApp is the order handoff. Customers should receive confirmation from the seller before treating an order as accepted.
+- Sold-out items can be preordered: the product page offers "Preorder selection" instead of blocking the add button, checkout marks those lines "(preorder)" in the WhatsApp message, and stock is not decremented for them. Restock timing is confirmed by the seller in chat.
 - Changes to supported products or cart variants should update `cart-utils.mjs` and its tests.
