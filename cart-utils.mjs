@@ -25,10 +25,19 @@ export function normalizeCart(value, products = null) {
 }
 
 // A product is sold out when the owner marked it so, or tracked stock is exhausted.
-// Sold-out items stay orderable as preorders (see product.html / checkout.html).
 export function isSoldOut(product) {
   return !!product && (!!product.soldout ||
     (product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0));
+}
+
+// Preorder is a per-item switch the owner turns on. Only those items can be preordered.
+export function isPreorder(product) {
+  return !!product && product.preorder === true;
+}
+
+// Sold-out items can only be ordered while their preorder switch is on.
+export function canOrder(product) {
+  return !!product && (!isSoldOut(product) || isPreorder(product));
 }
 
 export function validCatalogProduct(product) {
@@ -36,6 +45,8 @@ export function validCatalogProduct(product) {
     product.name.length <= 100 && Number.isFinite(product.price) && product.price >= 0 &&
     product.price <= 1000000 && typeof product.description === "string" &&
     product.description.length <= 2000 && typeof product.soldout === "boolean" &&
+    (product.preorder === undefined || typeof product.preorder === "boolean") &&
+    (product.deleted === undefined || typeof product.deleted === "boolean") &&
     (product.stock === null || (Number.isSafeInteger(product.stock) && product.stock >= 0)) &&
     (product.designs === undefined || (Array.isArray(product.designs) && product.designs.length <= 50 &&
       product.designs.every(x => typeof x === "string" && x.trim().length > 0 && x.length <= 100)));

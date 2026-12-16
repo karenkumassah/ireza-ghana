@@ -1,0 +1,24 @@
+/* Small Christmas trim shared by the shop pages (index, product, checkout). */
+:root{--festive-red:#a8322a;--festive-green:#2f6b46}
+
+/* A thin string of fairy lights across the top of the page. Purely decorative. */
+.lights{position:fixed;top:0;left:0;right:0;height:34px;z-index:120;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 34'%3E%3Crect x='22' y='11' width='4' height='4' rx='1' fill='%237a5a1e'/%3E%3Cellipse cx='24' cy='21' rx='4' ry='5.5' fill='%23b3312c'/%3E%3Cellipse cx='22.5' cy='19' rx='1.1' ry='1.8' fill='%23fff' opacity='.5'/%3E%3Crect x='70' y='11' width='4' height='4' rx='1' fill='%237a5a1e'/%3E%3Cellipse cx='72' cy='21' rx='4' ry='5.5' fill='%23e0a93a'/%3E%3Cellipse cx='70.5' cy='19' rx='1.1' ry='1.8' fill='%23fff' opacity='.5'/%3E%3Crect x='118' y='11' width='4' height='4' rx='1' fill='%237a5a1e'/%3E%3Cellipse cx='120' cy='21' rx='4' ry='5.5' fill='%232f7a4a'/%3E%3Cellipse cx='118.5' cy='19' rx='1.1' ry='1.8' fill='%23fff' opacity='.5'/%3E%3Crect x='166' y='11' width='4' height='4' rx='1' fill='%237a5a1e'/%3E%3Cellipse cx='168' cy='21' rx='4' ry='5.5' fill='%23f0c75e'/%3E%3Cellipse cx='166.5' cy='19' rx='1.1' ry='1.8' fill='%23fff' opacity='.5'/%3E%3C/svg%3E") left top/192px 34px repeat-x,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 34'%3E%3Cpath d='M0 4Q24 20 48 4Q72 20 96 4Q120 20 144 4Q168 20 192 4' fill='none' stroke='%23b8892b' stroke-width='1.1'/%3E%3C/svg%3E") left top/192px 34px repeat-x,
+    linear-gradient(#fff 0,#fff 78%,#fff0)}
+.lights::before,.lights::after{content:"";position:absolute;inset:0;background:left top/192px 34px repeat-x;animation:twinkle 3.2s ease-in-out infinite}
+.lights::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 34'%3E%3Cdefs%3E%3CradialGradient id='r'%3E%3Cstop offset='0' stop-color='%23ff8a7a' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%23ff8a7a' stop-opacity='0'/%3E%3C/radialGradient%3E%3CradialGradient id='n'%3E%3Cstop offset='0' stop-color='%2386e0a4' stop-opacity='.7'/%3E%3Cstop offset='1' stop-color='%2386e0a4' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='24' cy='21' r='12' fill='url(%23r)'/%3E%3Ccircle cx='120' cy='21' r='12' fill='url(%23n)'/%3E%3C/svg%3E")}
+.lights::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 34'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='0' stop-color='%23ffd98a' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23ffd98a' stop-opacity='0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='72' cy='21' r='12' fill='url(%23g)'/%3E%3Ccircle cx='168' cy='21' r='12' fill='url(%23g)'/%3E%3C/svg%3E");animation-delay:-1.6s}
+@keyframes twinkle{0%,100%{opacity:0}50%{opacity:1}}
+
+/* Leave room for the lights and move the floating owner button below them. */
+body{padding-top:30px}
+.owner-link{top:42px}
+
+/* A small holly greeting under the shop title rule. */
+.greeting{display:flex;align-items:center;justify-content:center;gap:9px;margin:0 0 6px;color:var(--festive-red);font:11px/1.2 Georgia,serif;letter-spacing:.24em;text-transform:uppercase}
+.greeting svg{width:20px;height:20px;flex:none}
+.greeting svg:last-child{transform:scaleX(-1)}
+
+@media(prefers-reduced-motion:reduce){.lights::before,.lights::after{animation:none;opacity:.45}}
