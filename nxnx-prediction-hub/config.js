@@ -15,20 +15,10 @@ export const firebaseConfig = {
 export const ownerUid = "rlt90ZsAjLVWufCiV0Is5NV93Fr1";
 
 // Plans. amount is in GH₵; days is how long one payment keeps access running.
+// The Cloud Functions use the same numbers (functions/logic.mjs); a test keeps them in step.
 export const plans = {
   vip:  { name: "VIP",  price: "GH₵ 100 / week", amount: 100, days: 7 },
   vvip: { name: "VVIP", price: "GH₵ 300 / week", amount: 300, days: 7 }
-};
-
-// Mobile Money receiving details. Members send money to these numbers.
-// Set each number to your own; leave blank to hide that network.
-export const momo = {
-  accountName: "NXNX Prediction Hub",
-  numbers: {
-    mtn: "",       // MTN MoMo
-    telecel: "",   // Telecel Cash
-    at: ""         // AirtelTigo Money
-  }
 };
 
 export const brand = "NXNX Prediction Hub";

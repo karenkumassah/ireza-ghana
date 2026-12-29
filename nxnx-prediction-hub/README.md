@@ -9,8 +9,12 @@ A static football-predictions site with free tips, paid VIP and VVIP tips, and a
 - `config.js`: Firebase config, owner UID, plan prices and payment links. **Fill in before going live.**
 - `firestore.rules`: database security. Replace the owner UID placeholder.
 - `tips.mjs`: shared validation and access rules; covered by `tests/tips.test.mjs`.
-- `pay.html`: member payment page. Shows the amount and your Mobile Money number, then collects the sender number and transaction ID.
-- `payments.mjs`: payment validation and expiry rules; covered by `tests/payments.test.mjs`.
+- `pay.html`: member payment page. Takes the member's Mobile Money number and starts a Paystack charge.
+- `functions/`: Cloud Functions. `startMomoPayment` starts a charge, `submitMomoOtp` handles the Telecel code, and `paystackWebhook` approves payments after Paystack confirms them.
+- `terms.html`: draft terms and refund policy (needs legal review).
+- `DEPLOY.md`: step-by-step deployment and go-live checklist. **Start here.**
+- `payments.mjs`: expiry and tier rules; covered by `tests/payments.test.mjs`.
+- `functions/logic.mjs`: Paystack request, signature and approval rules; covered by `tests/paystack.test.mjs`.
 
 ## Setup
 

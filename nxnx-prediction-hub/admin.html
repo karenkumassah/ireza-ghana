@@ -56,7 +56,7 @@
 
     <section class="card">
       <h2 style="margin-top:0">Mobile Money payments</h2>
-      <p class="small">Check each transaction ID in your MoMo statement or SMS before approving. Approving grants access for the plan length, added to any days already left.</p>
+      <p class="small">Automatic payments (Paystack) are confirmed by the system. For manual payments, check each transaction ID in your MoMo statement or SMS before approving. Approving grants access for the plan length, added to any days already left.</p>
       <div style="overflow:auto"><table><thead><tr><th>Member</th><th>Plan</th><th>Paid</th><th>Network / sender</th><th>Transaction ID</th><th>Status</th><th></th></tr></thead><tbody id="pay-body"><tr><td colspan="7" class="small">No payments yet.</td></tr></tbody></table></div>
       <p class="msg" id="pay-msg" role="status"></p>
     </section>
@@ -178,7 +178,7 @@ function renderPayments(snap) {
       <td>${esc(p.network)}<div class="small">${esc(p.senderNumber)}</div></td>
       <td><code>${esc(p.reference)}</code></td>
       <td><span class="small">${esc(p.status)}</span></td>
-      <td>${p.status === "pending" ? `<div class="actions"><button data-approve="${p.id}">Approve</button><button class="danger" data-reject="${p.id}">Reject</button></div>` : ""}</td></tr>`).join("")
+      <td>${p.status !== "pending" ? "" : p.provider === "paystack" ? `<span class="small">Waiting for Paystack</span>` : `<div class="actions"><button data-approve="${p.id}">Approve</button><button class="danger" data-reject="${p.id}">Reject</button></div>`}</td></tr>`).join("")
     : `<tr><td colspan="7" class="small">No payments yet.</td></tr>`;
 }
 $("pay-body").addEventListener("click", async e => {

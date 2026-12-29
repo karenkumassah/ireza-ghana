@@ -51,22 +51,12 @@ service cloud.firestore {
     }
 
 
-    // Mobile Money payments. A member can submit one pending payment for their own UID and read it back;
-    // only the owner confirms or rejects it.
+    // Payments are created by the startMomoPayment Cloud Function (admin SDK, bypasses these rules).
+    // Members can read their own payment status; only the owner can change a payment by hand.
     match /payments/{id} {
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['plan', 'network', 'senderNumber', 'reference', 'amount', 'uid', 'email', 'status', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.plan in ['vip', 'vvip']
-        && request.resource.data.network in ['mtn', 'telecel', 'at']
-        && request.resource.data.senderNumber.matches('^0[0-9]{9}$')
-        && request.resource.data.reference.matches('^[A-Za-z0-9-]{4,40}$')
-        && request.resource.data.amount is number && request.resource.data.amount > 0
-        && request.resource.data.email is string && request.resource.data.email.size() <= 254
-        && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
+      allow create: if false;
       allow read: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
-      allow update: if isOwner() && request.resource.data.status in ['approved', 'rejected', 'pending'];
+      allow update: if isOwner();
       allow delete: if isOwner();
     }
 

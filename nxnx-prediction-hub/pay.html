@@ -15,9 +15,8 @@
     button{background:var(--accent);color:#06210f;border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;margin-top:14px;width:100%}
     button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
     .small{color:var(--muted);font-size:13px}.amount{font-size:28px;font-weight:700;color:var(--gold)}
-    .pay-to{background:#0b0f14;border:1px dashed var(--accent);border-radius:8px;padding:12px;margin-top:10px}.pay-to strong{font-size:18px}
-    .msg{min-height:22px;margin-top:10px;color:var(--accent)}.err{color:#fca5a5}.hidden{display:none}
-    .steps{padding-left:18px;margin:8px 0 0}.steps li{margin:4px 0}
+    .msg{min-height:22px;margin-top:12px;color:var(--accent)}.err{color:#fca5a5}.hidden{display:none}
+    .status{border:1px solid var(--accent);border-radius:8px;padding:12px;margin-top:12px;background:#0b1a10}
   </style>
 </head>
 <body>
@@ -42,42 +41,53 @@
   </section>
 
   <section class="card hidden" id="pay-box">
-    <h2>2. Send the payment</h2>
-    <label for="network">Network you are paying with</label>
-    <select id="network"></select>
-    <div class="pay-to" id="pay-to"></div>
-    <ol class="steps">
-      <li>Send the exact amount above from your Mobile Money line.</li>
-      <li>Keep the confirmation SMS. It contains a transaction ID.</li>
-      <li>Enter the details below and submit.</li>
-    </ol>
-
-    <h2 style="margin-top:20px">3. Confirm your payment</h2>
-    <label for="sender">Number you paid from</label>
-    <input id="sender" type="tel" inputmode="numeric" placeholder="0244123456" maxlength="10">
-    <label for="reference">Transaction ID (from the SMS)</label>
-    <input id="reference" placeholder="e.g. MP250101ABC" maxlength="40">
-    <button id="submit">Submit payment</button>
+    <h2>2. Pay</h2>
+    <label for="network">Network</label>
+    <select id="network">
+      <option value="mtn">MTN MoMo</option>
+      <option value="telecel">Telecel Cash</option>
+      <option value="at">AirtelTigo Money</option>
+    </select>
+    <label for="phone">Mobile Money number</label>
+    <input id="phone" type="tel" inputmode="numeric" placeholder="0244123456" maxlength="10">
+    <button id="pay">Pay with Mobile Money</button>
     <p class="msg" id="msg" role="status"></p>
+
+    <div class="hidden" id="otp-box">
+      <label for="otp">Code sent to your phone</label>
+      <input id="otp" inputmode="numeric" maxlength="8" placeholder="Enter the code">
+      <button id="submit-otp">Submit code</button>
+    </div>
+
+    <div class="status hidden" id="status-box">
+      <strong id="status-text"></strong>
+      <div class="small">You can close this page. Access switches on as soon as the payment is confirmed.</div>
+    </div>
   </section>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { firebaseConfig, plans, momo } from "./config.js";
-import { NETWORKS, validatePayment } from "./payments.mjs";
+import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-functions.js";
+import { firebaseConfig, plans } from "./config.js";
 
+// Must match REGION in functions/index.js.
+const REGION = "us-central1";
 const $ = id => document.getElementById(id);
-const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const plan = new URLSearchParams(location.search).get("plan");
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app), db = getFirestore(app);
+const auth = getAuth(app), db = getFirestore(app), functions = getFunctions(app, REGION);
+const startPayment = httpsCallable(functions, "startMomoPayment");
+const submitOtp = httpsCallable(functions, "submitMomoOtp");
+let watching = null, paymentId = null;
+
+function say(text, isError = false) { $("msg").className = "msg" + (isError ? " err" : ""); $("msg").textContent = text; }
 
 if (!plans[plan]) {
-  $("plan-box").classList.add("hidden");
   $("auth-box").classList.add("hidden");
+  $("plan-box").classList.add("hidden");
   document.querySelector("main p.small").textContent = "No plan selected. Go back to the home page and choose VIP or VVIP.";
   document.querySelector("main").insertAdjacentHTML("beforeend", '<p><a href="index.html" style="color:#22c55e">Back to home</a></p>');
 } else {
@@ -87,19 +97,6 @@ if (!plans[plan]) {
   $("plan-amount").textContent = "GH₵ " + p.amount;
   $("plan-days").textContent = "Gives " + p.days + " days of " + p.name + " picks. Paying again before it ends adds days to your access.";
 }
-
-// Only networks with a number set are offered.
-const available = NETWORKS.filter(n => momo.numbers[n.id]);
-$("network").innerHTML = available.length
-  ? available.map(n => `<option value="${n.id}">${esc(n.label)}</option>`).join("")
-  : `<option value="">No numbers set yet</option>`;
-function showPayTo() {
-  const n = $("network").value, num = momo.numbers[n];
-  $("pay-to").innerHTML = num
-    ? `Send <strong>GH₵ ${plans[plan]?.amount}</strong> to<br><strong>${esc(num)}</strong><br><span class="small">Account name: ${esc(momo.accountName)}</span>`
-    : `<span class="small">Payment numbers have not been set up yet. Please try again later.</span>`;
-}
-$("network").onchange = showPayTo;
 
 $("sign-in").onclick = async () => {
   try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
@@ -114,31 +111,47 @@ onAuthStateChanged(auth, user => {
   if (!plans[plan]) return;
   $("auth-box").classList.toggle("hidden", !!user);
   $("pay-box").classList.toggle("hidden", !user);
-  if (user) { $("auth-note").textContent = ""; showPayTo(); }
+  if (user) $("auth-note").textContent = "";
 });
 
-$("submit").onclick = async () => {
-  const user = auth.currentUser;
-  if (!user) return;
-  const data = {
-    plan, network: $("network").value, senderNumber: $("sender").value.trim(),
-    reference: $("reference").value.trim().toUpperCase(), amount: plans[plan].amount
-  };
-  const errors = validatePayment(data);
-  if (!data.network) errors.push("No payment network is available yet.");
-  if (errors.length) { $("msg").className = "msg err"; $("msg").textContent = errors.join(" "); return; }
-  $("submit").disabled = true;
+// Follow the payment record until Paystack confirms it (the webhook writes the result).
+function watchPayment(id) {
+  if (watching) watching();
+  $("status-box").classList.remove("hidden");
+  $("status-text").textContent = "Waiting for your payment…";
+  watching = onSnapshot(doc(db, "payments", id), snap => {
+    const s = snap.data()?.status;
+    if (s === "approved") { $("status-text").textContent = "Payment confirmed. Your " + plans[plan].name + " access is now on."; $("pay").disabled = true; }
+    else if (s === "failed") { $("status-text").textContent = "Payment not completed. " + (snap.data().failure || "You can try again."); $("pay").disabled = false; }
+  }, () => {});
+}
+
+$("pay").onclick = async () => {
+  const phone = $("phone").value.trim();
+  if (!/^0\d{9}$/.test(phone)) { say("Enter the 10-digit Mobile Money number, for example 0244123456.", true); return; }
+  $("pay").disabled = true; say("Sending your payment request…");
   try {
-    await addDoc(collection(db, "payments"), {
-      ...data, uid: user.uid, email: user.email, status: "pending", createdAt: new Date().toISOString()
-    });
-    $("msg").className = "msg";
-    $("msg").textContent = "Payment submitted. Your access is switched on once the owner confirms the transaction. Keep your SMS confirmation until then.";
-    $("reference").value = ""; $("sender").value = "";
+    const res = await startPayment({ plan, network: $("network").value, phone });
+    paymentId = res.data.paymentId;
+    say(res.data.message);
+    if (res.data.step === "otp") $("otp-box").classList.remove("hidden");
+    watchPayment(paymentId);
   } catch (e) {
-    $("msg").className = "msg err";
-    $("msg").textContent = "Could not submit: " + e.message;
-  } finally { $("submit").disabled = false; }
+    say(e.message || "Could not start the payment. Please try again.", true);
+    $("pay").disabled = false;
+  }
+};
+
+$("submit-otp").onclick = async () => {
+  const otp = $("otp").value.trim();
+  if (!/^\d{4,8}$/.test(otp)) { say("Enter the code sent to your phone.", true); return; }
+  $("submit-otp").disabled = true;
+  try {
+    const res = await submitOtp({ paymentId, otp });
+    say(res.data.message);
+    if (res.data.step !== "otp") $("otp-box").classList.add("hidden");
+  } catch (e) { say(e.message || "The code was not accepted.", true); }
+  finally { $("submit-otp").disabled = false; }
 };
 </script>
 </body>
