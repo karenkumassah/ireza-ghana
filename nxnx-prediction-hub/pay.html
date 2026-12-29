@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NXNX Prediction Hub | Pay with Mobile Money</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--line:#2b3340;--ink:#e6edf3;--muted:#8b96a5;--accent:#22c55e;--gold:#f5b942}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    header{padding:16px 20px;border-bottom:1px solid var(--line)}header a{color:var(--ink);text-decoration:none;font-weight:800}header span{color:var(--accent)}
+    main{max-width:620px;margin:0 auto;padding:24px 18px 60px}h1{font-size:24px;margin:6px 0 4px}h2{font-size:17px;margin:0 0 8px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;margin-bottom:14px}
+    label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+    input,select{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b0f14;color:var(--ink);font:inherit}
+    button{background:var(--accent);color:#06210f;border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer;margin-top:14px;width:100%}
+    button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button:disabled{opacity:.5;cursor:not-allowed}
+    .small{color:var(--muted);font-size:13px}.amount{font-size:28px;font-weight:700;color:var(--gold)}
+    .pay-to{background:#0b0f14;border:1px dashed var(--accent);border-radius:8px;padding:12px;margin-top:10px}.pay-to strong{font-size:18px}
+    .msg{min-height:22px;margin-top:10px;color:var(--accent)}.err{color:#fca5a5}.hidden{display:none}
+    .steps{padding-left:18px;margin:8px 0 0}.steps li{margin:4px 0}
+  </style>
+</head>
+<body>
+<header><a href="index.html">NXNX <span>PREDICTION HUB</span></a></header>
+<main>
+  <h1>Pay with Mobile Money</h1>
+  <p class="small">Sign in first so your payment is linked to your account.</p>
+
+  <section class="card hidden" id="plan-box">
+    <h2 id="plan-name"></h2>
+    <div class="amount" id="plan-amount"></div>
+    <div class="small" id="plan-days"></div>
+  </section>
+
+  <section class="card" id="auth-box">
+    <h2>1. Sign in</h2>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username">
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+    <button id="sign-in">Sign in</button>
+    <button id="sign-up" class="ghost">Create account</button>
+    <p class="small" id="auth-note"></p>
+  </section>
+
+  <section class="card hidden" id="pay-box">
+    <h2>2. Send the payment</h2>
+    <label for="network">Network you are paying with</label>
+    <select id="network"></select>
+    <div class="pay-to" id="pay-to"></div>
+    <ol class="steps">
+      <li>Send the exact amount above from your Mobile Money line.</li>
+      <li>Keep the confirmation SMS. It contains a transaction ID.</li>
+      <li>Enter the details below and submit.</li>
+    </ol>
+
+    <h2 style="margin-top:20px">3. Confirm your payment</h2>
+    <label for="sender">Number you paid from</label>
+    <input id="sender" type="tel" inputmode="numeric" placeholder="0244123456" maxlength="10">
+    <label for="reference">Transaction ID (from the SMS)</label>
+    <input id="reference" placeholder="e.g. MP250101ABC" maxlength="40">
+    <button id="submit">Submit payment</button>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig, plans, momo } from "./config.js";
+import { NETWORKS, validatePayment } from "./payments.mjs";
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const plan = new URLSearchParams(location.search).get("plan");
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+
+if (!plans[plan]) {
+  $("plan-box").classList.add("hidden");
+  $("auth-box").classList.add("hidden");
+  document.querySelector("main p.small").textContent = "No plan selected. Go back to the home page and choose VIP or VVIP.";
+  document.querySelector("main").insertAdjacentHTML("beforeend", '<p><a href="index.html" style="color:#22c55e">Back to home</a></p>');
+} else {
+  const p = plans[plan];
+  $("plan-box").classList.remove("hidden");
+  $("plan-name").textContent = p.name + " membership";
+  $("plan-amount").textContent = "GH₵ " + p.amount;
+  $("plan-days").textContent = "Gives " + p.days + " days of " + p.name + " picks. Paying again before it ends adds days to your access.";
+}
+
+// Only networks with a number set are offered.
+const available = NETWORKS.filter(n => momo.numbers[n.id]);
+$("network").innerHTML = available.length
+  ? available.map(n => `<option value="${n.id}">${esc(n.label)}</option>`).join("")
+  : `<option value="">No numbers set yet</option>`;
+function showPayTo() {
+  const n = $("network").value, num = momo.numbers[n];
+  $("pay-to").innerHTML = num
+    ? `Send <strong>GH₵ ${plans[plan]?.amount}</strong> to<br><strong>${esc(num)}</strong><br><span class="small">Account name: ${esc(momo.accountName)}</span>`
+    : `<span class="small">Payment numbers have not been set up yet. Please try again later.</span>`;
+}
+$("network").onchange = showPayTo;
+
+$("sign-in").onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch (e) { $("auth-note").textContent = "Sign-in failed: " + e.message; }
+};
+$("sign-up").onclick = async () => {
+  try { await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch (e) { $("auth-note").textContent = "Could not create account: " + e.message; }
+};
+
+onAuthStateChanged(auth, user => {
+  if (!plans[plan]) return;
+  $("auth-box").classList.toggle("hidden", !!user);
+  $("pay-box").classList.toggle("hidden", !user);
+  if (user) { $("auth-note").textContent = ""; showPayTo(); }
+});
+
+$("submit").onclick = async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  const data = {
+    plan, network: $("network").value, senderNumber: $("sender").value.trim(),
+    reference: $("reference").value.trim().toUpperCase(), amount: plans[plan].amount
+  };
+  const errors = validatePayment(data);
+  if (!data.network) errors.push("No payment network is available yet.");
+  if (errors.length) { $("msg").className = "msg err"; $("msg").textContent = errors.join(" "); return; }
+  $("submit").disabled = true;
+  try {
+    await addDoc(collection(db, "payments"), {
+      ...data, uid: user.uid, email: user.email, status: "pending", createdAt: new Date().toISOString()
+    });
+    $("msg").className = "msg";
+    $("msg").textContent = "Payment submitted. Your access is switched on once the owner confirms the transaction. Keep your SMS confirmation until then.";
+    $("reference").value = ""; $("sender").value = "";
+  } catch (e) {
+    $("msg").className = "msg err";
+    $("msg").textContent = "Could not submit: " + e.message;
+  } finally { $("submit").disabled = false; }
+};
+</script>
+</body>
+</html>

@@ -61,7 +61,7 @@
     <span class="tag">Membership</span>
     <h2>Upgrade for more picks</h2>
     <div class="plans" id="plan-cards"></div>
-    <p class="small" id="pay-note">After payment, your access is switched on by the owner. Keep the email you paid with.</p>
+    <p class="small" id="pay-note">Pay with MTN MoMo, Telecel Cash or AirtelTigo Money. Access is switched on once the owner confirms your payment.</p>
   </section>
 
   <section id="account">
@@ -105,11 +105,11 @@ const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const row = t => `<tr><td>${esc(t.match)}<div class="small">${esc(t.league)}</div></td><td>${esc(t.kickoff)}</td><td>${esc(t.prediction)}</td><td>${Number(t.odds).toFixed(2)}</td><td><span class="pill ${esc(t.result || "pending")}">${esc(t.result || "pending")}</span></td></tr>`;
 
 // Plan cards
-document.getElementById("plan-cards").innerHTML = Object.values(plans).map(p => `
+document.getElementById("plan-cards").innerHTML = Object.entries(plans).map(([key, p]) => `
   <div class="card plan"><span class="tag">${esc(p.name)}</span><h3>${esc(p.name)} picks</h3>
-    <div class="small">${p.name === "VVIP" ? "Our highest-confidence selections, plus all VIP picks." : "Extra selections every day, including all free-tier games."}</div>
+    <div class="small">${key === "vvip" ? "Our highest-confidence selections, plus all VIP picks." : "Extra selections every day, including all free-tier games."}</div>
     <div class="price">${esc(p.price)}</div>
-    ${p.paymentLink ? `<a class="btn" href="${esc(p.paymentLink)}" target="_blank" rel="noopener">Pay with card</a>` : `<button disabled>Coming soon</button>`}
+    <a class="btn" href="pay.html?plan=${encodeURIComponent(key)}">Pay with Mobile Money</a>
   </div>`).join("");
 
 // Auth, free tips and member tips all share one Firebase app.

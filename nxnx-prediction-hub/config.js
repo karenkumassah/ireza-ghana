@@ -10,14 +10,25 @@ export const firebaseConfig = {
   appId: "REPLACE_ME"
 };
 
-// The Firebase Auth UID of the owner account (the only account that can post tips and grant access).
+// The Firebase Auth UID of the owner account (the only account that can post tips and approve payments).
 // It is repeated in firestore.rules; change both together.
 export const ownerUid = "REPLACE_WITH_OWNER_UID";
 
-// Hosted card-payment links (for example from Paystack or Flutterwave). Leave empty to show "Coming soon".
+// Plans. amount is in GH₵; days is how long one payment keeps access running.
 export const plans = {
-  vip:  { name: "VIP",  price: "GH₵ 100 / week", paymentLink: "" },
-  vvip: { name: "VVIP", price: "GH₵ 300 / week", paymentLink: "" }
+  vip:  { name: "VIP",  price: "GH₵ 100 / week", amount: 100, days: 7 },
+  vvip: { name: "VVIP", price: "GH₵ 300 / week", amount: 300, days: 7 }
+};
+
+// Mobile Money receiving details. Members send money to these numbers.
+// Set each number to your own; leave blank to hide that network.
+export const momo = {
+  accountName: "NXNX Prediction Hub",
+  numbers: {
+    mtn: "",       // MTN MoMo
+    telecel: "",   // Telecel Cash
+    at: ""         // AirtelTigo Money
+  }
 };
 
 export const brand = "NXNX Prediction Hub";

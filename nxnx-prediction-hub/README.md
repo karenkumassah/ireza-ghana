@@ -9,6 +9,8 @@ A static football-predictions site with free tips, paid VIP and VVIP tips, and a
 - `config.js`: Firebase config, owner UID, plan prices and payment links. **Fill in before going live.**
 - `firestore.rules`: database security. Replace the owner UID placeholder.
 - `tips.mjs`: shared validation and access rules; covered by `tests/tips.test.mjs`.
+- `pay.html`: member payment page. Shows the amount and your Mobile Money number, then collects the sender number and transaction ID.
+- `payments.mjs`: payment validation and expiry rules; covered by `tests/payments.test.mjs`.
 
 ## Setup
 
@@ -16,20 +18,23 @@ A static football-predictions site with free tips, paid VIP and VVIP tips, and a
 2. Create the owner account in Authentication. Copy its UID.
 3. Put the Firebase web config and the owner UID into `config.js`, and the same UID into `firestore.rules`.
 4. Deploy the rules: `firebase deploy --only firestore:rules`.
-5. Create a hosted card-payment link for each plan (Paystack or Flutterwave both accept Ghanaian cards and Mobile Money) and paste it into `plans` in `config.js`.
+5. In `config.js`, set your MTN MoMo, Telecel Cash and AirtelTigo Money numbers under `momo.numbers`, and set the plan prices and lengths under `plans`. Leave a network blank to hide it.
 6. Host the folder over HTTPS (for example Firebase Hosting or GitHub Pages). Add the domain under Authentication > Settings > Authorized domains.
 
 ## Daily use
 
 - Open `admin.html`, sign in, and post free or VIP/VVIP tips. Use the result dropdown to mark each tip won, lost, or void. Results are what make the record public.
-- When a member pays, open their Account section to read their member ID. Enter it in "Grant / extend access" with the tier and end date. Revoking is the same form.
+- **Mobile Money payments:** each submission appears under "Mobile Money payments" in `admin.html`. Check the transaction ID against your MoMo/Telecel/AirtelTigo statement or SMS, then Approve. Approving adds the plan length to any days the member has left. Reject anything you cannot match.
+- **Manual grants:** use "Grant or revoke membership" for cash payments or corrections. Enter the member's ID from their Account section.
 
 ## Access model
 
 - Free tips are public.
 - VIP tips are readable by active VIP or VVIP members. VVIP tips only by active VVIP members.
 - Access is checked by the database rules against the `subscribers/{uid}` record and its `expiresAt` timestamp, so it cannot be bypassed in the browser.
-- Payment itself is not verified automatically. The owner grants access after checking the payment. Automating this would need a payment webhook (a server-side function), which this static site does not include.
+- Mobile Money payments are confirmed by the owner, by matching the transaction ID to your statement. Members can't approve their own payments: the rules only let the owner change a payment's status.
+- Transaction IDs are not checked automatically. Anyone can type one in, so only approve after you have seen the matching payment.
+- For automatic confirmation, a payment provider's API (such as Paystack's Mobile Money charge) would need a server-side function holding a secret key. This static site does not include one.
 
 ## Before launch: responsible gambling
 

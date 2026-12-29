@@ -55,6 +55,13 @@
     </section>
 
     <section class="card">
+      <h2 style="margin-top:0">Mobile Money payments</h2>
+      <p class="small">Check each transaction ID in your MoMo statement or SMS before approving. Approving grants access for the plan length, added to any days already left.</p>
+      <div style="overflow:auto"><table><thead><tr><th>Member</th><th>Plan</th><th>Paid</th><th>Network / sender</th><th>Transaction ID</th><th>Status</th><th></th></tr></thead><tbody id="pay-body"><tr><td colspan="7" class="small">No payments yet.</td></tr></tbody></table></div>
+      <p class="msg" id="pay-msg" role="status"></p>
+    </section>
+
+    <section class="card">
       <h2 style="margin-top:0">Grant or revoke membership</h2>
       <p class="small">Check the payment, then enter the member's ID (shown on their Account section after signing in). Access ends automatically at the expiry date.</p>
       <div class="grid">
@@ -72,9 +79,10 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, deleteDoc, updateDoc, setDoc, onSnapshot, orderBy, query, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { firebaseConfig, ownerUid } from "./config.js";
+import { getFirestore, collection, doc, addDoc, deleteDoc, updateDoc, setDoc, getDoc, onSnapshot, orderBy, query, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig, ownerUid, plans } from "./config.js";
 import { validateTip, collectionForTier, RESULTS } from "./tips.mjs";
+import { extendedExpiry, tierAfterApproval } from "./payments.mjs";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
@@ -96,6 +104,8 @@ onAuthStateChanged(auth, user => {
   if (user && !isOwner) $("login-note").textContent = "This account is not the owner account.";
   if (!isOwner) return;
   $("who").textContent = "Signed in as " + user.email;
+  unsubPay = onSnapshot(query(collection(db, "payments"), orderBy("createdAt", "desc")), renderPayments, e => console.error(e));
+  unsubTips.push(() => unsubPay());
   for (const tier of ["free", "vip", "vvip"]) {
     unsubTips.push(onSnapshot(query(collection(db, collectionForTier(tier)), orderBy("createdAt", "desc")), snap => {
       renderRows(tier, snap);
@@ -156,6 +166,50 @@ async function writeSub(active) {
 }
 $("grant").onclick = () => writeSub(true);
 $("revoke").onclick = () => writeSub(false);
+
+// ---- Mobile Money payments
+let unsubPay = null;
+function renderPayments(snap) {
+  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  $("pay-body").innerHTML = rows.length ? rows.map(p => `<tr>
+      <td>${esc(p.email)}<div class="small">${esc(p.uid)}</div></td>
+      <td>${esc(String(p.plan).toUpperCase())}</td>
+      <td>GH₵ ${esc(p.amount)}</td>
+      <td>${esc(p.network)}<div class="small">${esc(p.senderNumber)}</div></td>
+      <td><code>${esc(p.reference)}</code></td>
+      <td><span class="small">${esc(p.status)}</span></td>
+      <td>${p.status === "pending" ? `<div class="actions"><button data-approve="${p.id}">Approve</button><button class="danger" data-reject="${p.id}">Reject</button></div>` : ""}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="small">No payments yet.</td></tr>`;
+}
+$("pay-body").addEventListener("click", async e => {
+  const approve = e.target.closest("button[data-approve]"), reject = e.target.closest("button[data-reject]");
+  if (!approve && !reject) return;
+  const id = (approve || reject).dataset[approve ? "approve" : "reject"];
+  try {
+    if (reject) {
+      if (!confirm("Reject this payment? No access will be given.")) return;
+      await updateDoc(doc(db, "payments", id), { status: "rejected", decidedAt: new Date().toISOString() });
+      $("pay-msg").className = "msg"; $("pay-msg").textContent = "Payment rejected.";
+      return;
+    }
+    const snap = await getDoc(doc(db, "payments", id));
+    const pay = snap.data();
+    if (!pay || pay.status !== "pending") { $("pay-msg").className = "msg err"; $("pay-msg").textContent = "This payment is no longer pending."; return; }
+    if (!confirm(`Approve GH₵ ${pay.amount} ${pay.plan.toUpperCase()} for ${pay.email}? Make sure transaction ${pay.reference} arrived in your account.`)) return;
+    const now = new Date();
+    const subRef = doc(db, "subscribers", pay.uid);
+    const existingSnap = await getDoc(subRef);
+    const existing = existingSnap.exists() ? existingSnap.data() : null;
+    const currentExpiry = existing?.expiresAt?.toDate ? existing.expiresAt.toDate() : null;
+    const expires = extendedExpiry(currentExpiry, plans[pay.plan].days, now);
+    await setDoc(subRef, {
+      tier: tierAfterApproval(pay.plan, existing ? { ...existing, expiresAt: currentExpiry } : null, now),
+      active: true, email: pay.email, expiresAt: Timestamp.fromDate(expires), updatedAt: now.toISOString()
+    });
+    await updateDoc(doc(db, "payments", id), { status: "approved", decidedAt: now.toISOString(), expiresAt: expires.toISOString() });
+    $("pay-msg").className = "msg"; $("pay-msg").textContent = "Approved. Access runs until " + expires.toLocaleDateString() + ".";
+  } catch (err) { $("pay-msg").className = "msg err"; $("pay-msg").textContent = "Could not update payment: " + err.message; }
+});
 </script>
 </body>
 </html>
