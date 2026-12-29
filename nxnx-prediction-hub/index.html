@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NXNX Prediction Hub | Football Predictions</title>
+  <meta name="description" content="Free and VIP football predictions., 18+ only. Bet responsibly.">
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--line:#2b3340;--ink:#e6edf3;--muted:#8b96a5;--accent:#22c55e;--gold:#f5b942;--red:#ef4444}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--accent)}header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:10px}
+    .logo{font-weight:800;letter-spacing:.04em;font-size:18px}.logo span{color:var(--accent)}
+    nav a{color:var(--ink);text-decoration:none;margin-left:16px;font-size:14px}
+    main{max-width:1000px;margin:0 auto;padding:24px 18px 60px}
+    .hero{text-align:center;padding:28px 0 12px}.hero h1{font-size:34px;margin:0 0 8px}.hero p{color:var(--muted);margin:0}
+    h2{font-size:20px;margin:32px 0 12px}.tag{display:inline-block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+    .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.won{background:#14532d;color:#86efac}.lost{background:#450a0a;color:#fca5a5}.pending{background:#33290b;color:var(--gold)}.void{background:#222;color:var(--muted)}
+    .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.plan h3{margin:0 0 4px;font-size:18px}.plan .price{font-size:22px;font-weight:700;margin:8px 0}
+    button,.btn{background:var(--accent);color:#06210f;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+    button:disabled{opacity:.45;cursor:not-allowed}button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+    input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#0b0f14;color:var(--ink);font:inherit;margin:4px 0 10px}
+    label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.small{color:var(--muted);font-size:13px}.locked{filter:blur(4px);user-select:none;pointer-events:none}
+    .lock-note{text-align:center;color:var(--muted);padding:14px}.hidden{display:none}
+    .warn{border:1px solid #7c5a10;background:#2a2008;color:#f7dc9c;border-radius:10px;padding:14px;font-size:14px;margin-top:28px}
+    footer{color:var(--muted);font-size:12px;text-align:center;margin-top:40px}
+    @media(max-width:620px){.hero h1{font-size:26px}th:nth-child(3),td:nth-child(3){display:none}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">NXNX <span>PREDICTION HUB</span></div>
+  <nav><a href="#free">Free tips</a><a href="#plans">VIP plans</a><a href="#account">Account</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Football predictions, tracked in public</h1>
+    <p>Every tip is logged with its result. Free picks every day, VIP and VVIP picks for members.</p>
+  </section>
+
+  <section id="free">
+    <span class="tag">Free</span>
+    <h2>Today's free tips</h2>
+    <div class="card" style="padding:0;overflow:auto">
+      <table>
+        <thead><tr><th>Match</th><th>Kick-off</th><th>Prediction</th><th>Odds</th><th>Result</th></tr></thead>
+        <tbody id="free-body"><tr><td colspan="5" class="small" style="padding:16px">Loading tips…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="member" class="hidden">
+    <span class="tag">Members</span>
+    <h2>Member tips</h2>
+    <div id="member-tips"></div>
+  </section>
+
+  <section id="plans">
+    <span class="tag">Membership</span>
+    <h2>Upgrade for more picks</h2>
+    <div class="plans" id="plan-cards"></div>
+    <p class="small" id="pay-note">After payment, your access is switched on by the owner. Keep the email you paid with.</p>
+  </section>
+
+  <section id="account">
+    <span class="tag">Account</span>
+    <h2>Sign in</h2>
+    <div class="card" id="auth-box">
+      <div class="row">
+        <div style="flex:1 1 220px"><label for="email">Email</label><input id="email" type="email" autocomplete="username"></div>
+        <div style="flex:1 1 220px"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+      </div>
+      <div class="row">
+        <button id="sign-in">Sign in</button>
+        <button id="sign-up" class="ghost">Create account</button>
+      </div>
+      <p class="small" id="auth-note">Create a free account to see your membership status.</p>
+    </div>
+    <div class="card hidden" id="account-box">
+      <p>Signed in as <strong id="who"></strong></p>
+      <p class="small">Your member ID (send this with your payment): <code id="uid"></code></p>
+      <p id="sub-status" class="small"></p>
+      <button class="ghost" id="sign-out">Sign out</button>
+    </div>
+  </section>
+
+  <div class="warn">
+    <strong>18+ only.</strong> Predictions are opinions based on analysis, not guarantees. Past results do not predict future ones. Gambling can be addictive: only bet what you can afford to lose, and seek help if betting stops being fun.
+  </div>
+  <footer>© <span id="year"></span> NXNX Prediction Hub. Not affiliated with any bookmaker.</footer>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig, plans, brand } from "./config.js";
+import { hasAccess } from "./tips.mjs";
+
+document.title = brand + " | Football Predictions";
+document.getElementById("year").textContent = new Date().getFullYear();
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const row = t => `<tr><td>${esc(t.match)}<div class="small">${esc(t.league)}</div></td><td>${esc(t.kickoff)}</td><td>${esc(t.prediction)}</td><td>${Number(t.odds).toFixed(2)}</td><td><span class="pill ${esc(t.result || "pending")}">${esc(t.result || "pending")}</span></td></tr>`;
+
+// Plan cards
+document.getElementById("plan-cards").innerHTML = Object.values(plans).map(p => `
+  <div class="card plan"><span class="tag">${esc(p.name)}</span><h3>${esc(p.name)} picks</h3>
+    <div class="small">${p.name === "VVIP" ? "Our highest-confidence selections, plus all VIP picks." : "Extra selections every day, including all free-tier games."}</div>
+    <div class="price">${esc(p.price)}</div>
+    ${p.paymentLink ? `<a class="btn" href="${esc(p.paymentLink)}" target="_blank" rel="noopener">Pay with card</a>` : `<button disabled>Coming soon</button>`}
+  </div>`).join("");
+
+// Auth, free tips and member tips all share one Firebase app.
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+
+// Free tips (public)
+onSnapshot(query(collection(db, "free_tips"), orderBy("createdAt", "desc")),
+  snap => {
+    const body = document.getElementById("free-body");
+    body.innerHTML = snap.size ? snap.docs.map(d => row(d.data())).join("") : `<tr><td colspan="5" class="small" style="padding:16px">No free tips posted yet. Check back soon.</td></tr>`;
+  },
+  () => { document.getElementById("free-body").innerHTML = `<tr><td colspan="5" class="small" style="padding:16px">Tips could not be loaded. Try again later.</td></tr>`; });
+
+// Auth and member tips
+let unsubs = [];
+const note = (id, msg) => document.getElementById(id).textContent = msg;
+
+document.getElementById("sign-in").onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, email.value.trim(), password.value); }
+  catch (e) { note("auth-note", "Sign-in failed: " + e.message); }
+};
+document.getElementById("sign-up").onclick = async () => {
+  try { await createUserWithEmailAndPassword(auth, email.value.trim(), password.value); }
+  catch (e) { note("auth-note", "Could not create account: " + e.message); }
+};
+document.getElementById("sign-out").onclick = () => signOut(auth);
+
+function clearMemberFeeds() { unsubs.forEach(u => u()); unsubs = []; }
+
+function paintMemberTips(subscription) {
+  const box = document.getElementById("member-tips"), section = document.getElementById("member");
+  const sections = [["vip", "VIP picks"], ["vvip", "VVIP picks"]];
+  const hasVip = hasAccess(subscription, "vip"), hasVvip = hasAccess(subscription, "vvip");
+  section.classList.toggle("hidden", !hasVip && !hasVvip);
+  if (!section.classList.contains("hidden")) {
+    box.innerHTML = sections.map(([tier, label]) => {
+      const allowed = tier === "vip" ? hasVip : hasVvip;
+      return `<h3 style="font-size:16px;margin:18px 0 8px">${label}</h3>
+        <div class="card" style="padding:0;overflow:auto"><table><thead><tr><th>Match</th><th>Kick-off</th><th>Prediction</th><th>Odds</th><th>Result</th></tr></thead>
+        <tbody id="tbody-${tier}"><tr><td colspan="5" class="small" style="padding:16px">${allowed ? "Loading picks…" : "Locked. Upgrade to see these picks."}</td></tr></tbody></table></div>`;
+    }).join("");
+  }
+  return { hasVip, hasVvip };
+}
+
+onAuthStateChanged(auth, user => {
+  clearMemberFeeds();
+  document.getElementById("member").classList.add("hidden");
+  document.getElementById("auth-box").classList.toggle("hidden", !!user);
+  document.getElementById("account-box").classList.toggle("hidden", !user);
+  if (!user) return;
+  document.getElementById("who").textContent = user.email;
+  document.getElementById("uid").textContent = user.uid;
+
+  unsubs.push(onSnapshot(doc(db, "subscribers", user.uid), snap => {
+    const s = snap.exists() ? snap.data() : null;
+    const expires = s?.expiresAt?.toDate ? s.expiresAt.toDate() : (s?.expiresAt ? new Date(s.expiresAt) : null);
+    const status = s ? `${s.tier.toUpperCase()} membership ${hasAccess({ ...s, expiresAt: expires }, s.tier) ? "active until " + expires.toLocaleDateString() : "has expired or is inactive"}.` : "No paid membership yet. Choose a plan above.";
+    note("sub-status", status);
+    clearMemberFeeds();
+    const access = paintMemberTips(s ? { ...s, expiresAt: expires } : null);
+    const feed = (name, tier, tbodyId) => unsubs.push(onSnapshot(query(collection(db, name), orderBy("createdAt", "desc")),
+      ts => { const el = document.getElementById(tbodyId); if (el) el.innerHTML = ts.size ? ts.docs.map(d => row(d.data())).join("") : `<tr><td colspan="5" class="small" style="padding:16px">No picks posted yet.</td></tr>`; },
+      () => { const el = document.getElementById(tbodyId); if (el) el.innerHTML = `<tr><td colspan="5" class="small" style="padding:16px">Could not load picks.</td></tr>`; }));
+    if (access.hasVip) feed("vip_tips", "vip", "tbody-vip");
+    if (access.hasVvip) feed("vvip_tips", "vvip", "tbody-vvip");
+  }, () => note("sub-status", "Could not check membership status.")));
+});
+</script>
+</body>
+</html>

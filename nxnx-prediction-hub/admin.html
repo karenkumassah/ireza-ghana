@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NXNX Prediction Hub | Admin</title>
+  <style>
+    :root{--bg:#0d1117;--card:#161b22;--line:#2b3340;--ink:#e6edf3;--muted:#8b96a5;--accent:#22c55e;--red:#ef4444}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+    main{max-width:960px;margin:0 auto;padding:22px 18px 60px}h1{font-size:24px;margin:8px 0 16px}h2{font-size:18px;margin:26px 0 10px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+    label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px}
+    input,select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0b0f14;color:var(--ink);font:inherit}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+    button{background:var(--accent);color:#06210f;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;margin-top:12px}
+    button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button.danger{background:transparent;color:#fca5a5;border:1px solid #5b2222}
+    table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:11px;text-transform:uppercase}
+    .small{color:var(--muted);font-size:13px}.msg{min-height:22px;color:var(--accent);margin-top:10px}.err{color:#fca5a5}.hidden{display:none}
+    .actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{margin:0;padding:5px 9px;font-size:12px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Admin</h1>
+
+  <section class="card" id="login">
+    <div class="grid">
+      <div><label for="email">Owner email</label><input id="email" type="email" autocomplete="username"></div>
+      <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+    </div>
+    <button id="sign-in">Sign in</button>
+    <p class="small" id="login-note">Only the owner account can use this page.</p>
+  </section>
+
+  <div id="panel" class="hidden">
+    <div class="actions"><span class="small" id="who"></span><button class="ghost" id="sign-out">Sign out</button></div>
+
+    <section class="card">
+      <h2 style="margin-top:0">Post a tip</h2>
+      <div class="grid">
+        <div><label for="t-tier">Tier</label><select id="t-tier"><option value="free">Free</option><option value="vip">VIP</option><option value="vvip">VVIP</option></select></div>
+        <div><label for="t-league">League</label><input id="t-league" placeholder="Premier League"></div>
+        <div><label for="t-match">Match</label><input id="t-match" placeholder="Arsenal v Chelsea"></div>
+        <div><label for="t-kickoff">Kick-off</label><input id="t-kickoff" placeholder="30 Dec 2026, 15:00 GMT"></div>
+        <div><label for="t-prediction">Prediction</label><input id="t-prediction" placeholder="Over 2.5 goals"></div>
+        <div><label for="t-odds">Odds</label><input id="t-odds" type="number" step="0.01" min="1" max="1000"></div>
+      </div>
+      <button id="post-tip">Post tip</button>
+      <p class="msg" id="tip-msg" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0">Tips</h2>
+      <div style="overflow:auto"><table><thead><tr><th>Tier</th><th>Match</th><th>Prediction</th><th>Odds</th><th>Result</th><th></th></tr></thead><tbody id="tips-body"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2 style="margin-top:0">Grant or revoke membership</h2>
+      <p class="small">Check the payment, then enter the member's ID (shown on their Account section after signing in). Access ends automatically at the expiry date.</p>
+      <div class="grid">
+        <div><label for="s-uid">Member ID</label><input id="s-uid" placeholder="Firebase UID"></div>
+        <div><label for="s-email">Member email (for your records)</label><input id="s-email" type="email"></div>
+        <div><label for="s-tier">Tier</label><select id="s-tier"><option value="vip">VIP</option><option value="vvip">VVIP</option></select></div>
+        <div><label for="s-expires">Access until</label><input id="s-expires" type="date"></div>
+      </div>
+      <div class="actions"><button id="grant">Grant / extend access</button><button class="danger" id="revoke">Revoke access</button></div>
+      <p class="msg" id="sub-msg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, deleteDoc, updateDoc, setDoc, onSnapshot, orderBy, query, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { firebaseConfig, ownerUid } from "./config.js";
+import { validateTip, collectionForTier, RESULTS } from "./tips.mjs";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let unsubTips = [];
+
+$("sign-in").onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value); }
+  catch (e) { $("login-note").textContent = "Sign-in failed: " + e.message; }
+};
+$("sign-out").onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  unsubTips.forEach(u => u()); unsubTips = [];
+  const isOwner = !!user && user.uid === ownerUid;
+  $("login").classList.toggle("hidden", isOwner);
+  $("panel").classList.toggle("hidden", !isOwner);
+  if (user && !isOwner) $("login-note").textContent = "This account is not the owner account.";
+  if (!isOwner) return;
+  $("who").textContent = "Signed in as " + user.email;
+  for (const tier of ["free", "vip", "vvip"]) {
+    unsubTips.push(onSnapshot(query(collection(db, collectionForTier(tier)), orderBy("createdAt", "desc")), snap => {
+      renderRows(tier, snap);
+    }, e => console.error(e)));
+  }
+});
+
+// Tips table: rows from all three collections, rebuilt together.
+const rowsByTier = { free: [], vip: [], vvip: [] };
+function renderRows(tier, snap) {
+  rowsByTier[tier] = snap.docs.map(d => ({ id: d.id, tier, ...d.data() }));
+  const all = [...rowsByTier.free, ...rowsByTier.vip, ...rowsByTier.vvip];
+  $("tips-body").innerHTML = all.length ? all.map(t => `<tr>
+      <td>${t.tier.toUpperCase()}</td><td>${esc(t.match)}<div class="small">${esc(t.league)} · ${esc(t.kickoff)}</div></td>
+      <td>${esc(t.prediction)}</td><td>${Number(t.odds).toFixed(2)}</td>
+      <td><select data-result="${t.id}" data-tier="${t.tier}">${RESULTS.map(r => `<option ${r === (t.result || "pending") ? "selected" : ""}>${r}</option>`).join("")}</select></td>
+      <td><button class="danger" data-del="${t.id}" data-tier="${t.tier}">Delete</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="small">No tips yet.</td></tr>`;
+}
+$("tips-body").addEventListener("change", async e => {
+  const s = e.target.closest("select[data-result]"); if (!s) return;
+  try { await updateDoc(doc(db, collectionForTier(s.dataset.tier), s.dataset.result), { result: s.value }); }
+  catch (err) { alert("Could not update result: " + err.message); }
+});
+$("tips-body").addEventListener("click", async e => {
+  const b = e.target.closest("button[data-del]"); if (!b) return;
+  if (confirm("Delete this tip?")) await deleteDoc(doc(db, collectionForTier(b.dataset.tier), b.dataset.del));
+});
+
+$("post-tip").onclick = async () => {
+  const tier = $("t-tier").value;
+  const tip = {
+    match: $("t-match").value.trim(), league: $("t-league").value.trim(), kickoff: $("t-kickoff").value.trim(),
+    prediction: $("t-prediction").value.trim(), odds: Number($("t-odds").value), result: "pending"
+  };
+  const errors = validateTip(tip);
+  if (errors.length) { $("tip-msg").className = "msg err"; $("tip-msg").textContent = errors.join(" "); return; }
+  try {
+    await addDoc(collection(db, collectionForTier(tier)), { ...tip, createdAt: new Date().toISOString() });
+    ["t-match", "t-league", "t-kickoff", "t-prediction", "t-odds"].forEach(i => $(i).value = "");
+    $("tip-msg").className = "msg"; $("tip-msg").textContent = "Tip posted to " + tier.toUpperCase() + ".";
+  } catch (e) { $("tip-msg").className = "msg err"; $("tip-msg").textContent = "Could not post: " + e.message; }
+};
+
+async function writeSub(active) {
+  const uid = $("s-uid").value.trim();
+  if (!/^[A-Za-z0-9]{10,128}$/.test(uid)) { $("sub-msg").className = "msg err"; $("sub-msg").textContent = "Enter a valid member ID."; return; }
+  const expires = $("s-expires").value;
+  if (active && !expires) { $("sub-msg").className = "msg err"; $("sub-msg").textContent = "Choose an access end date."; return; }
+  try {
+    await setDoc(doc(db, "subscribers", uid), {
+      tier: $("s-tier").value, active, email: $("s-email").value.trim(),
+      expiresAt: Timestamp.fromDate(active ? new Date(expires + "T23:59:59") : new Date(0)),
+      updatedAt: new Date().toISOString()
+    });
+    $("sub-msg").className = "msg"; $("sub-msg").textContent = active ? "Access granted until " + expires + "." : "Access revoked.";
+  } catch (e) { $("sub-msg").className = "msg err"; $("sub-msg").textContent = "Could not save: " + e.message; }
+}
+$("grant").onclick = () => writeSub(true);
+$("revoke").onclick = () => writeSub(false);
+</script>
+</body>
+</html>
