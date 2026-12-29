@@ -12,7 +12,7 @@ export const firebaseConfig = {
 
 // The Firebase Auth UID of the owner account (the only account that can post tips and approve payments).
 // It is repeated in firestore.rules; change both together.
-export const ownerUid = "REPLACE_WITH_OWNER_UID";
+export const ownerUid = "rlt90ZsAjLVWufCiV0Is5NV93Fr1";
 
 // Plans. amount is in GH₵; days is how long one payment keeps access running.
 export const plans = {
