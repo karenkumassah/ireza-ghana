@@ -37,7 +37,7 @@
 <main>
   <section class="hero">
     <h1>Football predictions, tracked in public</h1>
-    <p>Every tip is logged with its result. Free picks every day, VIP and VVIP picks for members.</p>
+    <p>Every tip is logged with its result. Free picks every day across the major football leagues. VIP and VVIP picks for members.</p>
   </section>
 
   <section id="free">
@@ -48,6 +48,16 @@
         <thead><tr><th>Match</th><th>Kick-off</th><th>Prediction</th><th>Odds</th><th>Result</th></tr></thead>
         <tbody id="free-body"><tr><td colspan="5" class="small" style="padding:16px">Loading tips…</td></tr></tbody>
       </table>
+    </div>
+  </section>
+
+  <section id="bet-where">
+    <span class="tag">Where to bet</span>
+    <h2>Place your bets with a licensed bookmaker</h2>
+    <div class="card">
+      <p style="margin:0 0 8px">We do not take bets or hold any stake. If you choose to bet on our tips, you can do so with <strong id="bet-name"></strong>, which is licensed in Ghana (<span id="bet-licence"></span>).</p>
+      <p class="small" style="margin:0 0 10px">Our tips are not endorsed by, and we receive no payment from, any bookmaker. Odds change: check the price before you bet.</p>
+      <a class="btn" id="bet-link" href="#" target="_blank" rel="noopener sponsored">Visit the bookmaker</a>
     </div>
   </section>
 
@@ -87,7 +97,7 @@
   </section>
 
   <div class="warn">
-    <strong>18+ only.</strong> Predictions are opinions based on analysis, not guarantees. Past results do not predict future ones. Gambling can be addictive: only bet what you can afford to lose, and seek help if betting stops being fun.
+    <strong>18+ only.</strong> Predictions are opinions based on analysis, not guarantees of any result. Past results do not predict future ones. Gambling can be addictive: only bet what you can afford to lose, and seek help if betting stops being fun.
   </div>
   <footer>© <span id="year"></span> NXNX Prediction Hub. Not affiliated with any bookmaker. · <a href="terms.html">Terms and refunds</a></footer>
 </main>
@@ -96,13 +106,18 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { firebaseConfig, plans, brand } from "./config.js";
+import { firebaseConfig, plans, brand, bettingSite } from "./config.js";
 import { hasAccess } from "./tips.mjs";
 
 document.title = brand + " | Football Predictions";
 document.getElementById("year").textContent = new Date().getFullYear();
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const row = t => `<tr><td>${esc(t.match)}<div class="small">${esc(t.league)}</div></td><td>${esc(t.kickoff)}</td><td>${esc(t.prediction)}</td><td>${Number(t.odds).toFixed(2)}</td><td><span class="pill ${esc(t.result || "pending")}">${esc(t.result || "pending")}</span></td></tr>`;
+
+// Where-to-bet reference (plain link, no affiliate).
+document.getElementById("bet-name").textContent = bettingSite.name;
+document.getElementById("bet-licence").textContent = bettingSite.licence;
+document.getElementById("bet-link").href = bettingSite.url;
 
 // Plan cards
 document.getElementById("plan-cards").innerHTML = Object.entries(plans).map(([key, p]) => `

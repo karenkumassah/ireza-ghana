@@ -39,7 +39,7 @@
       <h2 style="margin-top:0">Post a tip</h2>
       <div class="grid">
         <div><label for="t-tier">Tier</label><select id="t-tier"><option value="free">Free</option><option value="vip">VIP</option><option value="vvip">VVIP</option></select></div>
-        <div><label for="t-league">League</label><input id="t-league" placeholder="Premier League"></div>
+        <div><label for="t-league">League</label><input id="t-league" list="league-list" placeholder="Premier League"><datalist id="league-list"></datalist></div>
         <div><label for="t-match">Match</label><input id="t-match" placeholder="Arsenal v Chelsea"></div>
         <div><label for="t-kickoff">Kick-off</label><input id="t-kickoff" placeholder="30 Dec 2026, 15:00 GMT"></div>
         <div><label for="t-prediction">Prediction</label><input id="t-prediction" placeholder="Over 2.5 goals"></div>
@@ -80,13 +80,14 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 import { getFirestore, collection, doc, addDoc, deleteDoc, updateDoc, setDoc, getDoc, onSnapshot, orderBy, query, Timestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
-import { firebaseConfig, ownerUid, plans } from "./config.js";
+import { firebaseConfig, ownerUid, plans, leagues } from "./config.js";
 import { validateTip, collectionForTier, RESULTS } from "./tips.mjs";
 import { extendedExpiry, tierAfterApproval } from "./payments.mjs";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
+$("league-list").innerHTML = leagues.map(l => `<option value="${l.replace(/"/g, "&quot;")}">`).join("");
 const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let unsubTips = [];
 
